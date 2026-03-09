@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}家族病史管理 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>
+                    <i class="bi bi-heart-pulse"></i> 家族病史管理
+                </h2>
+                <div>
+                    <a href="{{ url_for('family_management.family_list') }}" class="btn btn-outline-secondary me-2">
+                        <i class="bi bi-house me-1"></i>返回家庭
+                    </a>
+                    <a href="{{ url_for('family_history.add') }}" class="btn btn-success">
+                        <i class="bi bi-plus-circle me-1"></i>添加病史
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 疾病统计卡片 -->
+    <div class="row mb-4">
+        <div class="col-md-2 mb-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <h6 class="text-muted mb-1">糖尿病</h6>
+                    <h3 class="text-primary mb-0">{{ disease_stats.get('diabetes', {}).count|default(0) }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 mb-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <h6 class="text-muted mb-1">高血压</h6>
+                    <h3 class="text-danger mb-0">{{ disease_stats.get('hypertension', {}).count|default(0) }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 mb-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <h6 class="text-muted mb-1">心脏病</h6>
+                    <h3 class="text-warning mb-0">{{ disease_stats.get('heart_disease', {}).count|default(0) }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 mb-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <h6 class="text-muted mb-1">癌症</h6>
+                    <h3 class="text-danger mb-0">{{ disease_stats.get('cancer', {}).count|default(0) }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 mb-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <h6 class="text-muted mb-1">中风</h6>
+                    <h3 class="text-info mb-0">{{ disease_stats.get('stroke', {}).count|default(0) }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 mb-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <h6 class="text-muted mb-1">肥胖</h6>
+                    <h3 class="text-secondary mb-0">{{ disease_stats.get('obesity', {}).count|default(0) }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 家族病史列表 -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white">
+            <h5 class="card-title mb-0">
+                <i class="bi bi-journal-medical me-2"></i>病史记录 (共 {{ histories|length }} 条)
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if histories %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>关系</th>
+                                <th>疾病名称</th>
+                                <th>疾病类型</th>
+                                <th>确诊年龄</th>
+                                <th>严重程度</th>
+                                <th>当前状态</th>
+                                <th>是否遗传</th>
+                                <th>记录人</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for history in histories %}
+                            <tr>
+                                <td>
+                                    <span class="badge bg-primary">{{ history.relation_to_user }}</span>
+                                </td>
+                                <td><strong>{{ history.disease_name }}</strong></td>
+                                <td>
+                                    {% if history.disease_type == 'diabetes' %}
+                                        <span class="badge bg-primary">糖尿病</span>
+                                    {% elif history.disease_type == 'hypertension' %}
+                                        <span class="badge bg-danger">高血压</span>
+                                    {% elif history.disease_type == 'heart_disease' %}
+                                        <span class="badge bg-warning">心脏病</span>
+                                    {% elif history.disease_type == 'cancer' %}
+                                        <span class="badge bg-dark">癌症</span>
+                                    {% elif history.disease_type == 'stroke' %}
+                                        <span class="badge bg-info">中风</span>
+                                    {% elif history.disease_type == 'obesity' %}
+                                        <span class="badge bg-secondary">肥胖</span>
+                                    {% else %}
+                                        <span class="badge bg-light text-dark">其他</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ history.diagnosis_age if history.diagnosis_age else '-' }}</td>
+                                <td>
+                                    {% if history.severity == 'mild' %}
+                                        <span class="badge bg-success">轻度</span>
+                                    {% elif history.severity == 'moderate' %}
+                                        <span class="badge bg-warning">中度</span>
+                                    {% elif history.severity == 'severe' %}
+                                        <span class="badge bg-danger">重度</span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if history.current_status == 'recovered' %}
+                                        <span class="badge bg-success">已康复</span>
+                                    {% elif history.current_status == 'ongoing' %}
+                                        <span class="badge bg-danger">治疗中</span>
+                                    {% elif history.current_status == 'controlled' %}
+                                        <span class="badge bg-info">已控制</span>
+                                    {% elif history.current_status == 'deceased' %}
+                                        <span class="badge bg-secondary">已去世</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if history.is_genetic %}
+                                        <span class="badge bg-danger">是</span>
+                                    {% else %}
+                                        <span class="badge bg-success">否</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% set reporter = users_map.get(history.user_id) %}
+                                    {{ reporter.username if reporter else '未知' }}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('family_history.edit', history_id=history.history_id) }}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <button class="btn btn-sm btn-outline-danger"
+                                            onclick="deleteHistory({{ history.history_id }})">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-file-earmark-medical fs-1 text-muted d-block mb-3"></i>
+                    <h5 class="text-muted">暂无家族病史记录</h5>
+                    <p class="text-muted">点击"添加病史"开始记录家族健康信息</p>
+                    <a href="{{ url_for('family_history.add') }}" class="btn btn-success">
+                        <i class="bi bi-plus-circle me-1"></i>添加病史
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="{{ url_for('static', filename='bootstrap/js/bootstrap.bundle.js') }}"></script>
+
+<script>
+function deleteHistory(historyId) {
+    if (confirm('确定要删除这条病史记录吗？')) {
+        fetch(`/family_history/delete/${historyId}`, {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('删除成功！');
+                location.reload();
+            } else {
+                alert('删除失败：' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('请求失败：' + error);
+        });
+    }
+}
+</script>
+{% endblock %}

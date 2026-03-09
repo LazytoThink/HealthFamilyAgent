@@ -1,0 +1,479 @@
+{% extends "base.html" %}
+
+{% block title %}健康数据看板 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">
+                <i class="bi bi-bar-chart-line"></i> 健康数据看板
+                <small class="text-muted fs-6">综合健康指标监测</small>
+            </h2>
+        </div>
+    </div>
+
+    <!-- 顶部：今日健康概览卡片 -->
+    <div class="row mb-4">
+        <!-- BMI 卡片 -->
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-primary bg-opacity-10 p-3 rounded-circle">
+                                <i class="bi bi-person-standing text-primary fs-4"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="card-subtitle text-muted mb-1">BMI 体质指数</h6>
+                            <h3 class="card-title mb-0">
+                                {{ bmi if bmi else '-' }}
+                                <span class="fs-6 text-{{ 'success' if bmi_status == '正常' else 'warning' if bmi_status == '超重' else 'danger' }}">
+                                    {{ bmi_status if bmi else '' }}
+                                </span>
+                            </h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 血压卡片 -->
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-{{ 'success' if bp_status == 'normal' else 'warning' if bp_status == 'elevated' else 'danger' }} bg-opacity-10 p-3 rounded-circle">
+                                <i class="bi bi-activity text-{{ 'success' if bp_status == 'normal' else 'warning' if bp_status == 'elevated' else 'danger' }} fs-4"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="card-subtitle text-muted mb-1">血压</h6>
+                            <h3 class="card-title mb-0">
+                                {{ bp_sys if bp_sys else '-' }}/{{ bp_dia if bp_dia else '-' }}
+                            </h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 血糖卡片 -->
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-{{ 'success' if bs_status == 'normal' else 'warning' if bs_status == 'impaired' else 'danger' }} bg-opacity-10 p-3 rounded-circle">
+                                <i class="bi bi-droplet text-{{ 'success' if bs_status == 'normal' else 'warning' if bs_status == 'impaired' else 'danger' }} fs-4"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="card-subtitle text-muted mb-1">血糖</h6>
+                            <h3 class="card-title mb-0">
+                                {{ blood_sugar if blood_sugar else '-' }}
+                            </h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 心率卡片 -->
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-info bg-opacity-10 p-3 rounded-circle">
+                                <i class="bi bi-heart-pulse text-info fs-4"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="card-subtitle text-muted mb-1">心率</h6>
+                            <h3 class="card-title mb-0">
+                                {{ heart_rate if heart_rate else '-' }}
+                            </h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 健康趋势图 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-graph-up"></i> 健康指标趋势
+                    </h5>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-primary" onclick="updateTrendChart('week', this)">周</button>
+                        <button type="button" class="btn btn-outline-primary" onclick="updateTrendChart('month', this)">月</button>
+                        <button type="button" class="btn btn-outline-primary" onclick="updateTrendChart('year', this)">年</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <canvas id="healthTrendChart" height="100"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 健康维度雷达图和生活习惯 -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-pie-chart"></i> 健康维度分析
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="healthRadarChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-calendar-check"></i> 生活习惯评分
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="lifestyleChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 详细健康数据表格 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-table"></i> 最近健康记录
+                    </h5>
+                    <a href="/data_board_personal_center/data_entry" class="btn btn-sm btn-primary">
+                        <i class="bi bi-plus-circle"></i> 添加记录
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>日期</th>
+                                    <th>血压</th>
+                                    <th>血糖</th>
+                                    <th>心率</th>
+                                    <th>睡眠(小时)</th>
+                                    <th>步数</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if recent_data %}
+                                {% for data in recent_data %}
+                                <tr>
+                                    <td>{{ data.measurement_date.strftime('%Y-%m-%d') }}</td>
+                                    <td>
+                                        {{ data.blood_pressure_sys or '-' }}/
+                                        {{ data.blood_pressure_dia or '-' }}
+                                    </td>
+                                    <td>{{ data.random_blood_glucose or '-' }}</td>
+                                    <td>{{ data.heart_rate or '-' }}</td>
+                                    <td>{{ data.sleep_hours or '-' }}</td>
+                                    <td>{{ data.steps or '-' }}</td>
+                                </tr>
+                                {% endfor %}
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted">暂无数据</td>
+                                </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+
+<script>
+// 全局图表实例
+let healthTrendChart = null;
+let healthRadarChart = null;
+let lifestyleChart = null;
+
+// 页面加载完成后初始化图表
+document.addEventListener('DOMContentLoaded', function() {
+    initTrendChart('week');
+    initRadarChart();
+    initLifestyleChart();
+});
+
+// 初始化健康趋势图
+function initTrendChart(period) {
+    const ctx = document.getElementById('healthTrendChart').getContext('2d');
+    
+    fetch(`/health_analysis/api/health_trend/${period}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const chartData = data.data;
+                
+                // 如果已有图表实例，先销毁
+                if (healthTrendChart) {
+                    healthTrendChart.destroy();
+                }
+                
+                healthTrendChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: chartData.labels,
+                        datasets: [
+                            {
+                                label: '血压收缩压',
+                                data: chartData.bp_sys,
+                                borderColor: 'rgb(99, 102, 241)',
+                                backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                                tension: 0.4,
+                                fill: false
+                            },
+                            {
+                                label: '血压舒张压',
+                                data: chartData.bp_dia,
+                                borderColor: 'rgb(236, 72, 153)',
+                                backgroundColor: 'rgba(236, 72, 153, 0.1)',
+                                tension: 0.4,
+                                fill: false
+                            },
+                            {
+                                label: '血糖',
+                                data: chartData.blood_sugar,
+                                borderColor: 'rgb(16, 185, 129)',
+                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                tension: 0.4,
+                                fill: false,
+                                yAxisID: 'y1'
+                            },
+                            {
+                                label: '心率',
+                                data: chartData.heart_rate,
+                                borderColor: 'rgb(245, 158, 11)',
+                                backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                                tension: 0.4,
+                                fill: false,
+                                yAxisID: 'y1'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false,
+                        },
+                        scales: {
+                            y: {
+                                type: 'linear',
+                                display: true,
+                                position: 'left',
+                                title: {
+                                    display: true,
+                                    text: '血压 (mmHg)'
+                                }
+                            },
+                            y1: {
+                                type: 'linear',
+                                display: true,
+                                position: 'right',
+                                grid: {
+                                    drawOnChartArea: false,
+                                },
+                                title: {
+                                    display: true,
+                                    text: '血糖/心率'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            }
+                        }
+                    }
+                });
+            }
+        })
+        .catch(error => {
+            console.error('加载趋势图失败:', error);
+        });
+}
+
+// 更新趋势图
+function updateTrendChart(period, button) {
+    // 更新按钮样式
+    document.querySelectorAll('.btn-group .btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    button.classList.add('active');
+    
+    // 重新加载图表
+    initTrendChart(period);
+}
+
+// 初始化健康维度雷达图
+function initRadarChart() {
+    const ctx = document.getElementById('healthRadarChart').getContext('2d');
+    
+    // 根据BMI、血压、血糖等计算各维度分数
+    const bmiScore = calculateBMIScore({{ bmi or 0 }});
+    const bpScore = calculateBPScore({{ bp_sys or 120 }}, {{ bp_dia or 80 }});
+    const bsScore = calculateBSScore({{ blood_sugar or 5.6 }});
+    const hrScore = calculateHRScore({{ heart_rate or 75 }});
+    const sleepScore = calculateSleepScore({{ sleep_hours or 7 }});
+    
+    healthRadarChart = new Chart(ctx, {
+        type: 'radar',
+        data: {
+            labels: ['体重管理', '血压健康', '血糖控制', '心率健康', '睡眠质量'],
+            datasets: [{
+                label: '健康评分',
+                data: [bmiScore, bpScore, bsScore, hrScore, sleepScore],
+                backgroundColor: 'rgba(99, 102, 241, 0.2)',
+                borderColor: 'rgb(99, 102, 241)',
+                pointBackgroundColor: 'rgb(99, 102, 241)',
+                pointBorderColor: '#fff',
+                pointHoverBackgroundColor: '#fff',
+                pointHoverBorderColor: 'rgb(99, 102, 241)'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                r: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        stepSize: 20
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    position: 'top',
+                }
+            }
+        }
+    });
+}
+
+// 初始化生活习惯评分图
+function initLifestyleChart() {
+    const ctx = document.getElementById('lifestyleChart').getContext('2d');
+    
+    // 计算各项生活习惯评分
+    const exerciseScore = calculateExerciseScore({{ steps or 0 }});
+    const sleepScore = calculateSleepScore({{ sleep_hours or 0 }});
+    const dietScore = 70; // 可以从饮食记录计算
+    
+    lifestyleChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['运动习惯', '睡眠质量', '饮食习惯'],
+            datasets: [{
+                label: '评分',
+                data: [exerciseScore, sleepScore, dietScore],
+                backgroundColor: [
+                    'rgba(99, 102, 241, 0.7)',
+                    'rgba(16, 185, 129, 0.7)',
+                    'rgba(245, 158, 11, 0.7)'
+                ],
+                borderColor: [
+                    'rgb(99, 102, 241)',
+                    'rgb(16, 185, 129)',
+                    'rgb(245, 158, 11)'
+                ],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                }
+            }
+        }
+    });
+}
+
+// 辅助函数：计算各维度分数
+function calculateBMIScore(bmi) {
+    if (!bmi) return 50;
+    if (bmi >= 18.5 && bmi < 24) return 90;
+    if (bmi >= 24 && bmi < 28) return 70;
+    if (bmi >= 28) return 50;
+    return 60;
+}
+
+function calculateBPScore(sys, dia) {
+    if (!sys || !dia) return 50;
+    if (sys < 120 && dia < 80) return 90;
+    if (sys < 130 && dia < 85) return 75;
+    if (sys < 140 && dia < 90) return 60;
+    return 50;
+}
+
+function calculateBSScore(bs) {
+    if (!bs) return 50;
+    if (bs < 5.6) return 90;
+    if (bs < 6.1) return 70;
+    if (bs < 7.0) return 50;
+    return 40;
+}
+
+function calculateHRScore(hr) {
+    if (!hr) return 50;
+    if (hr >= 60 && hr <= 100) return 90;
+    if (hr >= 50 && hr <= 110) return 75;
+    return 60;
+}
+
+function calculateSleepScore(hours) {
+    if (!hours) return 50;
+    if (hours >= 7 && hours <= 9) return 90;
+    if (hours >= 6 && hours <= 10) return 75;
+    return 50;
+}
+
+function calculateExerciseScore(steps) {
+    if (!steps) return 50;
+    if (steps >= 10000) return 90;
+    if (steps >= 8000) return 80;
+    if (steps >= 6000) return 70;
+    if (steps >= 4000) return 60;
+    return 40;
+}
+</script>
+{% endblock %}

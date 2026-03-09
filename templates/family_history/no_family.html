@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}家族病史管理 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm text-center py-5">
+                <div class="card-body">
+                    <i class="bi bi-house-exclamation fs-1 text-muted d-block mb-3"></i>
+                    <h4>尚未加入家庭</h4>
+                    <p class="text-muted mb-4">
+                        您需要先加入一个家庭才能使用家族病史管理功能。
+                    </p>
+                    <div class="d-flex justify-content-center gap-3">
+                        <a href="{{ url_for('family_management.create_family') }}" class="btn btn-primary">
+                            <i class="bi bi-plus-circle me-1"></i>创建家庭
+                        </a>
+                        <a href="{{ url_for('family_management.family_list') }}" class="btn btn-success">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>加入家庭
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

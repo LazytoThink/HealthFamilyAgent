@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+
+{% block title %}批量数据录入 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">
+                <i class="bi bi-file-earmark-spreadsheet"></i> 批量数据录入
+            </h2>
+        </div>
+    </div>
+
+    <!-- 录入方式选择 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <ul class="nav nav-tabs" id="inputTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="manual-tab" data-bs-toggle="tab" data-bs-target="#manual" type="button" role="tab">
+                                <i class="bi bi-pencil"></i> 智能表格录入
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="excel-tab" data-bs-toggle="tab" data-bs-target="#excel" type="button" role="tab">
+                                <i class="bi bi-file-earmark-excel"></i> Excel导入
+                            </button>
+                        </li>
+                    </ul>
+                    <div class="tab-content mt-3" id="inputTabsContent">
+                        <!-- 智能表格录入 -->
+                        <div class="tab-pane fade show active" id="manual" role="tabpanel">
+                            <div class="mb-3">
+                                <button class="btn btn-success" onclick="addTableRow()">
+                                    <i class="bi bi-plus-circle"></i> 添加一行
+                                </button>
+                                <button class="btn btn-primary" onclick="batchSave()">
+                                    <i class="bi bi-save"></i> 批量保存
+                                </button>
+                                <button class="btn btn-secondary" onclick="autoFillSample()">
+                                    <i class="bi bi-magic"></i> 填充示例数据
+                                </button>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-striped" id="dataTable">
+                                    <thead class="table-primary">
+                                        <tr>
+                                            <th>测量日期</th>
+                                            <th>收缩压</th>
+                                            <th>舒张压</th>
+                                            <th>血糖(mmol/L)</th>
+                                            <th>心率(次/分)</th>
+                                            <th>睡眠时长(小时)</th>
+                                            <th>步数</th>
+                                            <th>操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- 初始空行 -->
+                                        <tr>
+                                            <td><input type="date" class="form-control" name="date[]"></td>
+                                            <td><input type="number" class="form-control" name="bp_sys[]" placeholder="收缩压"></td>
+                                            <td><input type="number" class="form-control" name="bp_dia[]" placeholder="舒张压"></td>
+                                            <td><input type="number" step="0.1" class="form-control" name="blood_sugar[]" placeholder="血糖"></td>
+                                            <td><input type="number" class="form-control" name="heart_rate[]" placeholder="心率"></td>
+                                            <td><input type="number" step="0.1" class="form-control" name="sleep[]" placeholder="睡眠"></td>
+                                            <td><input type="number" class="form-control" name="steps[]" placeholder="步数"></td>
+                                            <td>
+                                                <button class="btn btn-sm btn-danger" onclick="deleteRow(this)">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Excel导入 -->
+                        <div class="tab-pane fade" id="excel" role="tabpanel">
+                            <div class="mb-4">
+                                <div class="alert alert-info">
+                                    <h5><i class="bi bi-info-circle"></i> Excel格式说明</h5>
+                                    <p>请按照以下格式准备Excel文件：</p>
+                                    <table class="table table-bordered table-sm" style="width: auto;">
+                                        <thead>
+                                            <tr>
+                                                <th>日期</th>
+                                                <th>收缩压</th>
+                                                <th>舒张压</th>
+                                                <th>血糖</th>
+                                                <th>心率</th>
+                                                <th>睡眠时长</th>
+                                                <th>步数</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>2024-01-15</td>
+                                                <td>120</td>
+                                                <td>80</td>
+                                                <td>5.6</td>
+                                                <td>75</td>
+                                                <td>7.5</td>
+                                                <td>8000</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                    <p class="mb-0"><small>注意：Excel文件第一行必须是上述表头，日期格式为 YYYY-MM-DD</small></p>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="excelFile" class="form-label">选择Excel文件</label>
+                                    <input type="file" class="form-control" id="excelFile" accept=".xlsx,.xls" onchange="previewExcel()">
+                                </div>
+
+                                <button class="btn btn-success" onclick="importExcel()">
+                                    <i class="bi bi-upload"></i> 导入数据
+                                </button>
+                            </div>
+
+                            <!-- Excel预览 -->
+                            <div id="excelPreview" class="table-responsive" style="display: none;">
+                                <h5>数据预览</h5>
+                                <table class="table table-bordered" id="excelPreviewTable">
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ExcelJS库 -->
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.3.0/dist/exceljs.min.js"></script>
+
+<script>
+// 添加表格行
+function addTableRow() {
+    const tbody = document.querySelector('#dataTable tbody');
+    const newRow = document.createElement('tr');
+    newRow.innerHTML = `
+        <td><input type="date" class="form-control" name="date[]"></td>
+        <td><input type="number" class="form-control" name="bp_sys[]" placeholder="收缩压"></td>
+        <td><input type="number" class="form-control" name="bp_dia[]" placeholder="舒张压"></td>
+        <td><input type="number" step="0.1" class="form-control" name="blood_sugar[]" placeholder="血糖"></td>
+        <td><input type="number" class="form-control" name="heart_rate[]" placeholder="心率"></td>
+        <td><input type="number" step="0.1" class="form-control" name="sleep[]" placeholder="睡眠"></td>
+        <td><input type="number" class="form-control" name="steps[]" placeholder="步数"></td>
+        <td>
+            <button class="btn btn-sm btn-danger" onclick="deleteRow(this)">
+                <i class="bi bi-trash"></i>
+            </button>
+        </td>
+    `;
+    tbody.appendChild(newRow);
+}
+
+// 删除表格行
+function deleteRow(button) {
+    const row = button.closest('tr');
+    const tbody = document.querySelector('#dataTable tbody');
+    if (tbody.children.length > 1) {
+        row.remove();
+    } else {
+        alert('至少保留一行！');
+    }
+}
+
+// 自动填充示例数据
+function autoFillSample() {
+    const tbody = document.querySelector('#dataTable tbody');
+    tbody.innerHTML = ''; // 清空现有行
+
+    // 生成7天的示例数据
+    for (let i = 6; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
+        const dateStr = date.toISOString().split('T')[0];
+
+        const bpSys = Math.floor(Math.random() * (140 - 110) + 110);
+        const bpDia = Math.floor(Math.random() * (90 - 70) + 70);
+        const bloodSugar = (Math.random() * (7.0 - 4.5) + 4.5).toFixed(1);
+        const heartRate = Math.floor(Math.random() * (85 - 65) + 65);
+        const sleep = (Math.random() * (9.0 - 5.5) + 5.5).toFixed(1);
+        const steps = Math.floor(Math.random() * (10000 - 3000) + 3000);
+
+        const newRow = document.createElement('tr');
+        newRow.innerHTML = `
+            <td><input type="date" class="form-control" name="date[]" value="${dateStr}"></td>
+            <td><input type="number" class="form-control" name="bp_sys[]" value="${bpSys}"></td>
+            <td><input type="number" class="form-control" name="bp_dia[]" value="${bpDia}"></td>
+            <td><input type="number" step="0.1" class="form-control" name="blood_sugar[]" value="${bloodSugar}"></td>
+            <td><input type="number" class="form-control" name="heart_rate[]" value="${heartRate}"></td>
+            <td><input type="number" step="0.1" class="form-control" name="sleep[]" value="${sleep}"></td>
+            <td><input type="number" class="form-control" name="steps[]" value="${steps}"></td>
+            <td>
+                <button class="btn btn-sm btn-danger" onclick="deleteRow(this)">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(newRow);
+    }
+}
+
+// 批量保存
+function batchSave() {
+    const rows = document.querySelectorAll('#dataTable tbody tr');
+    const data = [];
+
+    rows.forEach(row => {
+        const inputs = row.querySelectorAll('input');
+        const date = inputs[0].value;
+        const bpSys = inputs[1].value;
+        const bpDia = inputs[2].value;
+        const bloodSugar = inputs[3].value;
+        const heartRate = inputs[4].value;
+        const sleep = inputs[5].value;
+        const steps = inputs[6].value;
+
+        if (date) { // 至少需要日期
+            data.push({
+                date: date,
+                bp_sys: bpSys ? parseFloat(bpSys) : null,
+                bp_dia: bpDia ? parseFloat(bpDia) : null,
+                blood_sugar: bloodSugar ? parseFloat(bloodSugar) : null,
+                heart_rate: heartRate ? parseInt(heartRate) : null,
+                sleep_hours: sleep ? parseFloat(sleep) : null,
+                steps: steps ? parseInt(steps) : null
+            });
+        }
+    });
+
+    if (data.length === 0) {
+        alert('请至少填写一行数据！');
+        return;
+    }
+
+    // 发送数据到后端
+    fetch('/data_board/batch_save', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ data: data })
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            alert('成功保存 ' + result.saved_count + ' 条数据！');
+            // 清空表格
+            document.querySelector('#dataTable tbody').innerHTML = `
+                <tr>
+                    <td><input type="date" class="form-control" name="date[]"></td>
+                    <td><input type="number" class="form-control" name="bp_sys[]" placeholder="收缩压"></td>
+                    <td><input type="number" class="form-control" name="bp_dia[]" placeholder="舒张压"></td>
+                    <td><input type="number" step="0.1" class="form-control" name="blood_sugar[]" placeholder="血糖"></td>
+                    <td><input type="number" class="form-control" name="heart_rate[]" placeholder="心率"></td>
+                    <td><input type="number" step="0.1" class="form-control" name="sleep[]" placeholder="睡眠"></td>
+                    <td><input type="number" class="form-control" name="steps[]" placeholder="步数"></td>
+                    <td>
+                        <button class="btn btn-sm btn-danger" onclick="deleteRow(this)">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        } else {
+            alert('保存失败：' + result.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('保存失败，请稍后重试！');
+    });
+}
+
+// Excel文件预览
+let excelData = [];
+
+function previewExcel() {
+    const fileInput = document.getElementById('excelFile');
+    const file = fileInput.files[0];
+
+    if (!file) {
+        return;
+    }
+
+    const workbook = new ExcelJS.Workbook();
+    const reader = new FileReader();
+
+    reader.onload = function(e) {
+        const buffer = e.target.result;
+        workbook.xlsx.load(buffer).then(function() {
+            const worksheet = workbook.worksheets[0];
+            excelData = [];
+
+            // 读取数据
+            worksheet.eachRow((row, rowNumber) => {
+                if (rowNumber > 1) { // 跳过表头
+                    const rowData = {
+                        date: row.getCell(1).value,
+                        bp_sys: row.getCell(2).value,
+                        bp_dia: row.getCell(3).value,
+                        blood_sugar: row.getCell(4).value,
+                        heart_rate: row.getCell(5).value,
+                        sleep_hours: row.getCell(6).value,
+                        steps: row.getCell(7).value
+                    };
+                    excelData.push(rowData);
+                }
+            });
+
+            // 显示预览表格
+            const previewDiv = document.getElementById('excelPreview');
+            const previewTable = document.getElementById('excelPreviewTable');
+
+            let html = '<thead class="table-primary"><tr>';
+            html += '<th>日期</th><th>收缩压</th><th>舒张压</th><th>血糖</th><th>心率</th><th>睡眠</th><th>步数</th>';
+            html += '</tr></thead><tbody>';
+
+            excelData.forEach(row => {
+                html += '<tr>';
+                html += `<td>${row.date}</td>`;
+                html += `<td>${row.bp_sys || '-'}</td>`;
+                html += `<td>${row.bp_dia || '-'}</td>`;
+                html += `<td>${row.blood_sugar || '-'}</td>`;
+                html += `<td>${row.heart_rate || '-'}</td>`;
+                html += `<td>${row.sleep_hours || '-'}</td>`;
+                html += `<td>${row.steps || '-'}</td>`;
+                html += '</tr>';
+            });
+
+            html += '</tbody>';
+            previewTable.innerHTML = html;
+            previewDiv.style.display = 'block';
+        });
+    };
+
+    reader.readAsArrayBuffer(file);
+}
+
+// 导入Excel数据
+function importExcel() {
+    if (excelData.length === 0) {
+        alert('请先选择Excel文件！');
+        return;
+    }
+
+    // 转换数据格式
+    const data = excelData.map(row => ({
+        date: row.date instanceof Date ? row.date.toISOString().split('T')[0] : row.date,
+        bp_sys: row.bp_sys ? parseFloat(row.bp_sys) : null,
+        bp_dia: row.bp_dia ? parseFloat(row.bp_dia) : null,
+        blood_sugar: row.blood_sugar ? parseFloat(row.blood_sugar) : null,
+        heart_rate: row.heart_rate ? parseInt(row.heart_rate) : null,
+        sleep_hours: row.sleep_hours ? parseFloat(row.sleep_hours) : null,
+        steps: row.steps ? parseInt(row.steps) : null
+    }));
+
+    // 发送数据到后端
+    fetch('/data_board/batch_save', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ data: data })
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            alert('成功导入 ' + result.saved_count + ' 条数据！');
+            // 清空预览
+            document.getElementById('excelPreview').style.display = 'none';
+            document.getElementById('excelFile').value = '';
+            excelData = [];
+        } else {
+            alert('导入失败：' + result.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('导入失败，请稍后重试！');
+    });
+}
+</script>
+{% endblock %}

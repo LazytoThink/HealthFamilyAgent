@@ -1,0 +1,402 @@
+{% extends "base.html" %}
+
+{% block title %}健康分析报告 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('health_analysis.index') }}">健康分析</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">分析报告</li>
+                </ol>
+            </h2>
+            <h2 class="mb-4">
+                <i class="fas fa-file-medical-alt"></i> 健康分析报告
+            </h2>
+        </div>
+    </div>
+
+    <!-- 报告头部 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h4 class="mb-3">{{ user.username }} 的健康报告</h4>
+                            <p class="mb-1"><strong>生成时间:</strong> {{ report.generated_at.strftime('%Y年%m月%d日 %H:%M') }}</p>
+                            <p class="mb-1"><strong>报告编号:</strong> #{{ report.report_id }}</p>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <button class="btn btn-light mt-3" onclick="window.print()">
+                                <i class="fas fa-print"></i> 打印报告
+                            </button>
+                            <a href="{{ url_for('health_analysis.analyze') }}" class="btn btn-outline-light mt-3">
+                                <i class="fas fa-sync"></i> 重新生成
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 整体健康评分 -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h6 class="card-title">整体健康评分</h6>
+                    <div class="display-4 mb-2" id="health-score">--</div>
+                    <span class="badge badge-lg" id="health-status-badge">--</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h6 class="card-title">体型分类</h6>
+                    <div class="display-4 mb-2" id="body-type">--</div>
+                    <small class="text-muted" id="body-type-desc">--</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h6 class="card-title">每日消耗</h6>
+                    <div class="display-4 mb-2">{{ "%.0f"|format(report.daily_calorie_expenditure or 0) }}</div>
+                    <small class="text-muted">千卡</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主要健康问题 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-exclamation-circle"></i> 主要健康关注点</h5>
+                </div>
+                <div class="card-body" id="main-concerns">
+                    <p class="text-muted">加载中...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 风险因素 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-shield-virus"></i> 风险因素</h5>
+                </div>
+                <div class="card-body" id="risk-factors">
+                    <p class="text-muted">加载中...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 健康建议 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-lightbulb"></i> 健康建议</h5>
+                </div>
+                <div class="card-body" id="recommendations">
+                    <p class="text-muted">加载中...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 饮食建议摘要 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-utensils"></i> 饮食建议摘要</h5>
+                </div>
+                <div class="card-body" id="diet-summary">
+                    <p class="text-muted">加载中...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 运动建议摘要 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-running"></i> 运动建议摘要</h5>
+                </div>
+                <div class="card-body" id="exercise-summary">
+                    <p class="text-muted">加载中...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 监测计划 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-clipboard-check"></i> 监测计划</h5>
+                </div>
+                <div class="card-body" id="monitoring-plan">
+                    <p class="text-muted">加载中...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let reportData = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadReportData();
+});
+
+function loadReportData() {
+    // 从HTML中获取报告数据
+    try {
+        // 检查数据是否存在
+        console.log('开始加载报告数据...');
+        console.log('health_status 类型:', typeof "{{ report.health_status }}");
+        console.log('health_status 内容:', {{ report.health_status|tojson }});
+
+        // 使用 tojson 过滤器，确保正确序列化
+        const healthStatusStr = {{ report.health_status|tojson }};
+        const riskFactorsStr = {{ report.risk_factors|tojson }};
+        const healthRisksStr = {{ report.health_risks|tojson }};
+
+        console.log('health_status 字符串:', healthStatusStr);
+        console.log('risk_factors 字符串:', riskFactorsStr);
+        console.log('health_risks 字符串:', healthRisksStr);
+
+        // 解析 JSON
+        reportData = {
+            healthStatus: typeof healthStatusStr === 'string' ? JSON.parse(healthStatusStr) : healthStatusStr,
+            riskFactors: typeof riskFactorsStr === 'string' ? JSON.parse(riskFactorsStr) : riskFactorsStr,
+            healthRisks: typeof healthRisksStr === 'string' ? JSON.parse(healthRisksStr) : healthRisksStr
+        };
+
+        console.log('解析后的数据:', reportData);
+        renderReport();
+    } catch (error) {
+        console.error('加载报告数据失败:', error);
+        console.error('错误堆栈:', error.stack);
+        alert('加载报告数据失败，请刷新页面重试');
+    }
+}
+
+function renderReport() {
+    if (!reportData) return;
+
+    // 渲染健康评分
+    if (reportData.healthStatus) {
+        const score = reportData.healthStatus.overall_health_score || 75;
+        const status = reportData.healthStatus.health_status || '良好';
+        
+        document.getElementById('health-score').textContent = score;
+        
+        const statusBadge = document.getElementById('health-status-badge');
+        statusBadge.textContent = status;
+        if (score >= 80) {
+            statusBadge.className = 'badge badge-lg bg-success';
+        } else if (score >= 60) {
+            statusBadge.className = 'badge badge-lg bg-warning';
+        } else {
+            statusBadge.className = 'badge badge-lg bg-danger';
+        }
+    }
+
+    // 渲染体型分类
+    const bodyTypeMap = {
+        'underweight': '偏瘦',
+        'normal': '正常',
+        'overweight': '超重',
+        'obese': '肥胖'
+    };
+    const bodyType = bodyTypeMap["{{ report.body_type }}"] || '未知';
+    document.getElementById('body-type').textContent = bodyType;
+
+    // 渲染主要健康关注点
+    if (reportData.healthStatus.main_concerns && reportData.healthStatus.main_concerns.length > 0) {
+        let html = '<div class="row">';
+        reportData.healthStatus.main_concerns.forEach(concern => {
+            const severityClass = {
+                'low': 'bg-info',
+                'moderate': 'bg-warning',
+                'high': 'bg-danger'
+            }[concern.severity] || 'bg-secondary';
+            
+            html += `
+                <div class="col-md-6 mb-3">
+                    <div class="card border-${severityClass.replace('bg-', '')}">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <h6 class="card-title">${concern.concern}</h6>
+                                <span class="badge ${severityClass}">${concern.severity}</span>
+                            </div>
+                            <p class="card-text mt-2">${concern.recommendation}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        html += '</div>';
+        document.getElementById('main-concerns').innerHTML = html;
+    } else {
+        document.getElementById('main-concerns').innerHTML = '<p class="text-success">暂无主要健康问题，继续保持！</p>';
+    }
+
+    // 渲染风险因素
+    if (reportData.riskFactors && reportData.riskFactors.length > 0) {
+        let html = '<ul class="list-group">';
+        reportData.riskFactors.forEach(factor => {
+            const impactClass = {
+                'low': 'bg-info',
+                'moderate': 'bg-warning',
+                'high': 'bg-danger'
+            }[factor.impact] || 'bg-secondary';
+            
+            html += `
+                <li class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span><strong>${factor.factor}</strong></span>
+                        <span class="badge ${impactClass}">${factor.impact}</span>
+                    </div>
+                    <p class="mt-2 mb-0"><small>${factor.mitigation}</small></p>
+                </li>
+            `;
+        });
+        html += '</ul>';
+        document.getElementById('risk-factors').innerHTML = html;
+    } else {
+        document.getElementById('risk-factors').innerHTML = '<p class="text-success">未发现明显风险因素</p>';
+    }
+
+    // 渲染健康建议
+    if (reportData.healthStatus.recommendations && reportData.healthStatus.recommendations.length > 0) {
+        let html = '<ol class="mb-0">';
+        reportData.healthStatus.recommendations.forEach(rec => {
+            html += `<li class="mb-2">${rec}</li>`;
+        });
+        html += '</ol>';
+        document.getElementById('recommendations').innerHTML = html;
+    } else {
+        document.getElementById('recommendations').innerHTML = '<p class="text-muted">暂无具体建议</p>';
+    }
+
+    // 渲染饮食建议摘要
+    if (reportData.healthRisks.diet_recommendations) {
+        const diet = reportData.healthRisks.diet_recommendations;
+        let html = `
+            <div class="row">
+                <div class="col-md-4">
+                    <h6>每日热量: ${diet.daily_calories} 千卡</h6>
+                </div>
+                <div class="col-md-8">
+                    <h6>营养素比例:</h6>
+                    ${diet.macronutrients ? `
+                        <span class="badge bg-primary">碳水 ${diet.macronutrients.carbohydrates}</span>
+                        <span class="badge bg-success">蛋白质 ${diet.macronutrients.protein}</span>
+                        <span class="badge bg-warning">脂肪 ${diet.macronutrients.fat}</span>
+                    ` : ''}
+                </div>
+            </div>
+            ${diet.foods_to_avoid ? `
+                <div class="mt-3">
+                    <strong>应避免的食物:</strong>
+                    ${diet.foods_to_avoid.map(f => `<span class="badge bg-danger ms-2">${f}</span>`).join('')}
+                </div>
+            ` : ''}
+            ${diet.special_notes ? `
+                <div class="mt-3">
+                    <strong>特殊说明:</strong>
+                    <p class="text-muted">${diet.special_notes}</p>
+                </div>
+            ` : ''}
+        `;
+        document.getElementById('diet-summary').innerHTML = html;
+    }
+
+    // 渲染运动建议摘要
+    if (reportData.healthRisks.exercise_recommendations) {
+        const exercise = reportData.healthRisks.exercise_recommendations;
+        let html = `
+            <div class="row">
+                <div class="col-md-4">
+                    <h6>运动水平: ${exercise.level}</h6>
+                </div>
+                <div class="col-md-8">
+                    <h6>每周运动:</h6>
+                    ${exercise.weekly_plan ? `<p class="mb-0">${exercise.weekly_plan.length} 天/周</p>` : ''}
+                </div>
+            </div>
+            ${exercise.tips ? `
+                <div class="mt-3">
+                    <strong>运动提示:</strong>
+                    <ul class="mb-0">
+                        ${exercise.tips.map(tip => `<li>${tip}</li>`).join('')}
+                    </ul>
+                </div>
+            ` : ''}
+        `;
+        document.getElementById('exercise-summary').innerHTML = html;
+    }
+
+    // 渲染监测计划
+    if (reportData.healthRisks.monitoring_plan) {
+        const monitoring = reportData.healthRisks.monitoring_plan;
+        let html = '<div class="row">';
+        
+        if (monitoring.daily) {
+            html += `
+                <div class="col-md-4">
+                    <h6 class="text-primary">每日监测</h6>
+                    <ul class="mb-0">
+                        ${monitoring.daily.map(item => `<li>${item}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+        }
+        
+        if (monitoring.weekly) {
+            html += `
+                <div class="col-md-4">
+                    <h6 class="text-success">每周监测</h6>
+                    <ul class="mb-0">
+                        ${monitoring.weekly.map(item => `<li>${item}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+        }
+        
+        if (monitoring.monthly) {
+            html += `
+                <div class="col-md-4">
+                    <h6 class="text-warning">每月监测</h6>
+                    <ul class="mb-0">
+                        ${monitoring.monthly.map(item => `<li>${item}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+        }
+        
+        html += '</div>';
+        document.getElementById('monitoring-plan').innerHTML = html;
+    }
+}
+</script>
+{% endblock %}

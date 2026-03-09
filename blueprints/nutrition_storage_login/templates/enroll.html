@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册 - Healthoney</title>
+    <link href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <link rel="stylesheet" href="/static/bootstrap-icons/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/static/css/login_style.css">
+</head>
+<body>
+<div class="main-container">
+    <img class="Rectangle" src="/static/images/Rectangle2.png"/>
+
+    <div class="BtnPryTemplate12">
+        <a href="{{ url_for('nutrition_storage_login.login') }}">
+            <button type="button" class="btn btn-outline-success full-width-button2">
+                <div class="register" style="color: #FAFF00;">返回</div>
+            </button>
+        </a>
+    </div>
+
+    <div class="LogInToQpay">
+        <i class="bi bi-heart-pulse"></i> Healthoney
+    </div>
+    
+    <div class="Rectangle3">
+        <div class="LogInToQpay3">注册</div>
+
+        <div class="Group4">
+            {% if error %}
+                <div class="alert alert-danger" role="alert">
+                    {{ error }}
+                </div>
+            {% endif %}
+            
+            <form id="registerForm" method="POST" action="{{ url_for('nutrition_storage_login.enroll') }}">
+                <div class="form-group"
+                     style="color: #757575;font-family: Zen Kaku Gothic Antique;font-size: 12.8px;font-style: normal;font-weight: 400;line-height: normal;">
+                    <label for="username">用户名</label>
+                    <input type="text" class="form-control" id="username" name="username"
+                           placeholder="请输入用户名（必填）" required>
+                </div>
+
+                <div class="form-group"
+                     style="color: #757575;font-family: Zen Kaku Gothic Antique;font-size: 12.8px;font-style: normal;font-weight: 400;line-height: normal;">
+                    <label for="formGroupExampleInput">邮箱地址</label>
+                    <input type="email" class="form-control" id="formGroupExampleInput" name="email"
+                           placeholder="请输入您的邮箱" required>
+                </div>
+
+                <div class="form-group"
+                     style="color: #757575;font-family: Zen Kaku Gothic Antique;font-size: 12.8px;font-style: normal;font-weight: 400;line-height: normal;">
+                    <label for="exampleInputPassword1">密码</label>
+                    <input type="password" class="form-control" id="exampleInputPassword1" name="passwd"
+                           placeholder="请输入您的密码（至少6位）" minlength="6" required>
+                </div>
+
+                <div class="form-group"
+                     style="color: #757575;font-family: Zen Kaku Gothic Antique;font-size: 12.8px;font-style: normal;font-weight: 400;line-height: normal;">
+                    <label for="gender">性别</label>
+                    <select class="form-control" id="gender" name="gender">
+                        <option value="male">男</option>
+                        <option value="female">女</option>
+                        <option value="other">其他</option>
+                    </select>
+                </div>
+
+                <div class="form-group"
+                     style="color: #757575;font-family: Zen Kaku Gothic Antique;font-size: 12.8px;font-style: normal;font-weight: 400;line-height: normal;">
+                    <label for="date_of_birth">出生日期</label>
+                    <input type="date" class="form-control" id="date_of_birth" name="date_of_birth"
+                           required>
+                </div>
+
+                <div class="form-group"
+                     style="color: #757575;font-family: Zen Kaku Gothic Antique;font-size: 12.8px;font-style: normal;font-weight: 400;line-height: normal;">
+                    <label for="captcha">图形验证码</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" class="form-control" id="captcha" name="captcha"
+                               placeholder="请输入验证码（不区分大小写）" required>
+                        <img id="captchaImage" src="{{ url_for('nutrition_storage_login.captcha') }}" 
+                             alt="验证码" style="cursor: pointer; height: 40px; width: 120px;"
+                             onclick="refreshCaptcha()">
+                    </div>
+                    <small style="color: #999;">点击验证码图片可刷新</small>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg custom-button">
+                    <div class="Proceed">注册</div>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function refreshCaptcha() {
+        // 刷新验证码，添加时间戳防止缓存
+        const timestamp = new Date().getTime();
+        document.getElementById('captchaImage').src = "{{ url_for('nutrition_storage_login.captcha') }}?t=" + timestamp;
+    }
+    
+    // 页面加载时自动刷新验证码
+    $(document).ready(function() {
+        refreshCaptcha();
+    });
+</script>
+
+<style>
+.custom-section {
+    width: 1600px;
+    height: 600px;
+}
+</style>
+</body>
+</html>

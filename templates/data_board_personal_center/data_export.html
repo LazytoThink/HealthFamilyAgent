@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}数据导出 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">
+                <i class="bi bi-download"></i> 数据导出
+            </h2>
+        </div>
+    </div>
+
+    <!-- 导出选项 -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-file-earmark-spreadsheet"></i> 导出健康数据
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form id="exportDataForm">
+                        <div class="mb-3">
+                            <label class="form-label">导出类型</label>
+                            <select class="form-select" id="exportDataType" required>
+                                <option value="all">全部数据</option>
+                                <option value="blood_pressure">血压数据</option>
+                                <option value="blood_sugar">血糖数据</option>
+                                <option value="heart_rate">心率数据</option>
+                                <option value="sleep">睡眠数据</option>
+                                <option value="steps">步数数据</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">日期范围</label>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <input type="date" class="form-control" id="startDate">
+                                </div>
+                                <div class="col-md-6">
+                                    <input type="date" class="form-control" id="endDate">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">导出格式</label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="exportFormat" id="formatCSV" value="csv" checked>
+                                <label class="btn btn-outline-primary" for="formatCSV">
+                                    <i class="bi bi-file-earmark-spreadsheet"></i> CSV
+                                </label>
+
+                                <input type="radio" class="btn-check" name="exportFormat" id="formatPDF" value="pdf">
+                                <label class="btn btn-outline-primary" for="formatPDF">
+                                    <i class="bi bi-file-earmark-pdf"></i> PDF
+                                </label>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-success w-100" onclick="exportHealthData()">
+                            <i class="bi bi-download"></i> 导出数据
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-file-earmark-medical"></i> 导出健康报告
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">选择报告</label>
+                        <select class="form-select" id="reportSelect">
+                            <option value="">请选择报告</option>
+                            {% for report in reports %}
+                            <option value="{{ report.id }}">
+                                {{ report.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                {% if report.report_id %}
+                                (报告编号: {{ report.report_id }})
+                                {% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">导出格式</label>
+                        <div class="btn-group w-100" role="group">
+                            <input type="radio" class="btn-check" name="reportFormat" id="reportFormatPDF" value="pdf" checked>
+                            <label class="btn btn-outline-primary" for="reportFormatPDF">
+                                <i class="bi bi-file-earmark-pdf"></i> PDF
+                            </label>
+
+                            <input type="radio" class="btn-check" name="reportFormat" id="reportFormatHTML" value="html">
+                            <label class="btn btn-outline-primary" for="reportFormatHTML">
+                                <i class="bi bi-file-earmark-code"></i> HTML
+                            </label>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-primary w-100" onclick="exportReport()">
+                        <i class="bi bi-download"></i> 导出报告
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 导出历史 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-clock-history"></i> 最近导出记录
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>导出时间</th>
+                                    <th>类型</th>
+                                    <th>格式</th>
+                                    <th>日期范围</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted">暂无导出记录</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 设置默认日期范围（最近30天）
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - 30);
+
+    document.getElementById('endDate').value = endDate.toISOString().split('T')[0];
+    document.getElementById('startDate').value = startDate.toISOString().split('T')[0];
+});
+
+// 导出健康数据
+function exportHealthData() {
+    const dataType = document.getElementById('exportDataType').value;
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
+    const format = document.querySelector('input[name="exportFormat"]:checked').value;
+
+    if (!startDate || !endDate) {
+        alert('请选择日期范围！');
+        return;
+    }
+
+    // 构建查询参数
+    const params = new URLSearchParams({
+        type: dataType,
+        start_date: startDate,
+        end_date: endDate,
+        format: format
+    });
+
+    // 触发下载
+    window.location.href = `/data_board/export_data?${params.toString()}`;
+}
+
+// 导出报告
+function exportReport() {
+    const reportId = document.getElementById('reportSelect').value;
+    const format = document.querySelector('input[name="reportFormat"]:checked').value;
+
+    if (!reportId) {
+        alert('请选择要导出的报告！');
+        return;
+    }
+
+    // 构建查询参数
+    const params = new URLSearchParams({
+        report_id: reportId,
+        format: format
+    });
+
+    // 触发下载
+    window.location.href = `/health_analysis/export_report?${params.toString()}`;
+}
+</script>
+{% endblock %}

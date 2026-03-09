@@ -1,0 +1,629 @@
+{% extends "base.html" %}
+
+{% block title %}健康数据看板 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">
+                <i class="bi bi-bar-chart-line"></i> 健康数据看板
+                <small class="text-muted fs-6">综合健康指标监测</small>
+            </h2>
+        </div>
+    </div>
+
+    <!-- 顶部：今日健康概览卡片 -->
+    <div class="row mb-4">
+        <!-- BMI 卡片 -->
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-primary bg-opacity-10 p-3 rounded-circle">
+                                <i class="bi bi-person-standing text-primary fs-4"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="card-subtitle text-muted mb-1">BMI 体质指数</h6>
+                            <h3 class="card-title mb-0">
+                                {{ bmi if bmi else '-' }}
+                                <span class="fs-6 text-{{ 'success' if bmi_status == '正常' else 'warning' if bmi_status == '超重' else 'danger' }}">
+                                    {{ bmi_status if bmi else '' }}
+                                </span>
+                            </h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 血压卡片 -->
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-{{ 'success' if bp_status == 'normal' else 'warning' if bp_status == 'elevated' else 'danger' }} bg-opacity-10 p-3 rounded-circle">
+                                <i class="bi bi-activity text-{{ 'success' if bp_status == 'normal' else 'warning' if bp_status == 'elevated' else 'danger' }} fs-4"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="card-subtitle text-muted mb-1">今日血压</h6>
+                            <h3 class="card-title mb-0">
+                                {{ today_blood_pressure_sys }}/{{ today_blood_pressure_dia }}
+                                <span class="fs-6">mmHg</span>
+                            </h3>
+                            <small class="text-{{ 'success' if bp_status == 'normal' else 'warning' if bp_status == 'elevated' else 'danger' }}">
+                                {{ bp_status_text }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 心率卡片 -->
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-{{ 'success' if hr_status == 'normal' else 'warning' if hr_status == 'low' else 'danger' }} bg-opacity-10 p-3 rounded-circle">
+                                <i class="bi bi-heart-pulse text-{{ 'success' if hr_status == 'normal' else 'warning' if hr_status == 'low' else 'danger' }} fs-4"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="card-subtitle text-muted mb-1">今日心率</h6>
+                            <h3 class="card-title mb-0">
+                                {{ today_heart_rate }}
+                                <span class="fs-6">次/分</span>
+                            </h3>
+                            <small class="text-{{ 'success' if hr_status == 'normal' else 'warning' if hr_status == 'low' else 'danger' }}">
+                                {{ hr_status_text }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 睡眠卡片 -->
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-{{ 'success' if sleep_status == 'good' else 'warning' if sleep_status == 'fair' else 'danger' }} bg-opacity-10 p-3 rounded-circle">
+                                <i class="bi bi-moon-stars text-{{ 'success' if sleep_status == 'good' else 'warning' if sleep_status == 'fair' else 'danger' }} fs-4"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="card-subtitle text-muted mb-1">今日睡眠</h6>
+                            <h3 class="card-title mb-0">
+                                {{ today_sleep }}
+                                <span class="fs-6">小时</span>
+                            </h3>
+                            <small class="text-{{ 'success' if sleep_status == 'good' else 'warning' if sleep_status == 'fair' else 'danger' }}">
+                                {{ sleep_status_text }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 中部：健康趋势图表（选项卡） -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white">
+                    <ul class="nav nav-tabs card-header-tabs" id="healthChartsTab" role="tablist">
+                        <li class="nav-item">
+                            <button class="nav-link active" id="bloodSugar-tab" data-bs-toggle="tab" data-bs-target="#bloodSugar" type="button" role="tab">
+                                <i class="bi bi-droplet-fill me-1"></i>血糖趋势
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" id="bloodPressure-tab" data-bs-toggle="tab" data-bs-target="#bloodPressure" type="button" role="tab">
+                                <i class="bi bi-activity me-1"></i>血压趋势
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" id="heartRate-tab" data-bs-toggle="tab" data-bs-target="#heartRate" type="button" role="tab">
+                                <i class="bi bi-heart-pulse me-1"></i>心率趋势
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" id="sleep-tab" data-bs-toggle="tab" data-bs-target="#sleep" type="button" role="tab">
+                                <i class="bi bi-moon-stars me-1"></i>睡眠质量
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" id="steps-tab" data-bs-toggle="tab" data-bs-target="#steps" type="button" role="tab">
+                                <i class="bi bi-person-walking me-1"></i>步数统计
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                <div class="card-body">
+                    <div class="tab-content" id="healthChartsTabContent">
+                        <!-- 血糖趋势图表 -->
+                        <div class="tab-pane fade show active" id="bloodSugar" role="tabpanel">
+                            <canvas id="bloodSugarChart" height="350"></canvas>
+                        </div>
+
+                        <!-- 血压趋势图表 -->
+                        <div class="tab-pane fade" id="bloodPressure" role="tabpanel">
+                            <canvas id="bloodPressureChart" height="350"></canvas>
+                        </div>
+
+                        <!-- 心率趋势图表 -->
+                        <div class="tab-pane fade" id="heartRate" role="tabpanel">
+                            <div class="heart-rate-chart-container" style="max-height: 400px; overflow-y: auto; overflow-x: hidden;">
+                                <div id="heartRateChartWrapper" style="height: 300px;">
+                                    <canvas id="heartRateChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 睡眠质量图表 -->
+                        <div class="tab-pane fade" id="sleep" role="tabpanel">
+                            <canvas id="sleepChart" height="350"></canvas>
+                        </div>
+
+                        <!-- 步数统计图表 -->
+                        <div class="tab-pane fade" id="steps" role="tabpanel">
+                            <canvas id="stepsChart" height="350"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部：健康数据录入表单 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-plus-circle me-2"></i>今日健康数据录入
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form>
+                        <div class="row">
+                            <!-- 血压录入 -->
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-bold">血压 (mmHg)</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" placeholder="收缩压" min="80" max="200">
+                                    <span class="input-group-text">/</span>
+                                    <input type="number" class="form-control" placeholder="舒张压" min="40" max="130">
+                                </div>
+                            </div>
+
+                            <!-- 心率录入 -->
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-bold">心率 (次/分)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-heart-pulse"></i></span>
+                                    <input type="number" class="form-control" placeholder="静息心率" min="40" max="200">
+                                </div>
+                            </div>
+
+                            <!-- 睡眠录入 -->
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-bold">睡眠时长 (小时)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-moon-stars"></i></span>
+                                    <input type="number" class="form-control" placeholder="睡眠时长" min="0" max="24" step="0.5">
+                                </div>
+                            </div>
+
+                            <!-- 步数录入 -->
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-bold">步数</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person-walking"></i></span>
+                                    <input type="number" class="form-control" placeholder="今日步数" min="0">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="text-end">
+                            <button type="button" class="btn btn-success">
+                                <i class="bi bi-check-circle me-1"></i>提交数据
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script>
+    // ============ 血糖趋势图 ============
+    const bloodSugarCtx = document.getElementById('bloodSugarChart').getContext('2d');
+    const bloodSugarChart = new Chart(bloodSugarCtx, {
+        type: 'line',
+        data: {
+            labels: {{ dates_30 | tojson }},
+            datasets: [
+                {
+                    label: '空腹血糖',
+                    data: {{ blood_sugar_data | map(attribute='fasting') | list | tojson }},
+                    borderColor: 'rgb(75, 192, 192)',
+                    backgroundColor: 'rgba(75, 192, 192, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: true
+                },
+                {
+                    label: '餐后1小时',
+                    data: {{ blood_sugar_data | map(attribute='after_meal_1h') | list | tojson }},
+                    borderColor: 'rgb(255, 99, 132)',
+                    backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: true
+                },
+                {
+                    label: '餐后2小时',
+                    data: {{ blood_sugar_data | map(attribute='after_meal_2h') | list | tojson }},
+                    borderColor: 'rgb(54, 162, 235)',
+                    backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                title: {
+                    display: true,
+                    text: '血糖趋势 - 最近30天'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: false,
+                    title: {
+                        display: true,
+                        text: '血糖 (mmol/L)'
+                    },
+                    min: 3,
+                    max: 12
+                }
+            }
+        }
+    });
+
+    // ============ 血压趋势图 ============
+    const bloodPressureCtx = document.getElementById('bloodPressureChart').getContext('2d');
+    const bloodPressureChart = new Chart(bloodPressureCtx, {
+        type: 'line',
+        data: {
+            labels: {{ dates_7 | tojson }},
+            datasets: [
+                {
+                    label: '收缩压 (高压)',
+                    data: {{ blood_pressure_data | map(attribute='systolic') | list | tojson }},
+                    borderColor: 'rgb(220, 53, 69)',
+                    backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: true
+                },
+                {
+                    label: '舒张压 (低压)',
+                    data: {{ blood_pressure_data | map(attribute='diastolic') | list | tojson }},
+                    borderColor: 'rgb(13, 110, 253)',
+                    backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                title: {
+                    display: true,
+                    text: '血压趋势 - 最近7天'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: false,
+                    title: {
+                        display: true,
+                        text: '血压 (mmHg)'
+                    },
+                    min: 50,
+                    max: 180
+                }
+            }
+        }
+    });
+
+    // ============ 心率趋势图（每半小时一个数据点） ============
+    // 准备心率数据 - 按天分组，每天48个时间点
+    const heartRateData = {{ heart_rate_data | tojson }};
+    
+    // 按日期分组数据
+    const heartRateByDate = {};
+    heartRateData.forEach(item => {
+        if (!heartRateByDate[item.date]) {
+            heartRateByDate[item.date] = [];
+        }
+        heartRateByDate[item.date].push({
+            time: item.time,
+            heart_rate: item.heart_rate
+        });
+    });
+    
+    // 获取所有日期并排序
+    const sortedDates = Object.keys(heartRateByDate).sort();
+    
+    // 默认显示最新一天的详细数据
+    const latestDate = sortedDates[sortedDates.length - 1];
+    const dailyHeartRateData = heartRateByDate[latestDate] || [];
+    
+    // 生成时间标签（00:00 - 23:30，每半小时一个）
+    const timeLabels = [];
+    for (let hour = 0; hour < 24; hour++) {
+        for (let minute of [0, 30]) {
+            timeLabels.push(`${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`);
+        }
+    }
+    
+    // 提取心率值
+    const heartRateValues = dailyHeartRateData.map(item => item.heart_rate);
+    
+    const heartRateCtx = document.getElementById('heartRateChart').getContext('2d');
+    const heartRateChart = new Chart(heartRateCtx, {
+        type: 'line',
+        data: {
+            labels: timeLabels,
+            datasets: [{
+                label: `心率 - ${latestDate}`,
+                data: heartRateValues,
+                borderColor: 'rgb(255, 193, 7)',
+                backgroundColor: 'rgba(255, 193, 7, 0.2)',
+                borderWidth: 2,
+                pointRadius: 3,
+                pointHoverRadius: 6,
+                pointBackgroundColor: 'rgb(255, 193, 7)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                intersect: false,
+                mode: 'index'
+            },
+            plugins: {
+                legend: {
+                    position: 'top',
+                    display: true
+                },
+                title: {
+                    display: true,
+                    text: `心率趋势 - ${latestDate}（每半小时监测，共48个数据点）`
+                },
+                tooltip: {
+                    callbacks: {
+                        title: function(context) {
+                            return `时间: ${context[0].label}`;
+                        },
+                        label: function(context) {
+                            return `心率: ${context.parsed.y} 次/分钟`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: '时间'
+                    },
+                    ticks: {
+                        maxTicksLimit: 8, // 进一步减少标签数量，从12改为8
+                        maxRotation: 45,
+                        minRotation: 45,
+                        callback: function(value, index, values) {
+                            // 只显示每3个小时的标签（00:00, 03:00, 06:00等）
+                            return index % 6 === 0 ? this.getLabelForValue(value) : '';
+                        }
+                    },
+                    grid: {
+                        display: true,
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    }
+                },
+                y: {
+                    beginAtZero: false,
+                    title: {
+                        display: true,
+                        text: '心率 (次/分钟)'
+                    },
+                    min: 40,
+                    max: 120,
+                    grid: {
+                        display: true,
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    }
+                }
+            },
+            layout: {
+                padding: {
+                    left: 10,
+                    right: 10,
+                    top: 10,
+                    bottom: 10
+                }
+            }
+        }
+    });
+    
+    // 添加日期选择器功能
+    if (sortedDates.length > 1) {
+        const chartContainer = document.getElementById('heartRateChart').parentElement;
+        
+        // 创建日期选择器
+        const selectorDiv = document.createElement('div');
+        selectorDiv.className = 'mb-3';
+        selectorDiv.innerHTML = `
+            <label class="form-label me-2">选择日期：</label>
+            <select id="heartRateDateSelector" class="form-select d-inline-block" style="width: auto;">
+                ${sortedDates.map(date => `
+                    <option value="${date}" ${date === latestDate ? 'selected' : ''}>
+                        ${date}
+                    </option>
+                `).join('')}
+            </select>
+        `;
+        
+        chartContainer.insertBefore(selectorDiv, document.getElementById('heartRateChart'));
+        
+        // 添加日期切换事件
+        document.getElementById('heartRateDateSelector').addEventListener('change', function(e) {
+            const selectedDate = e.target.value;
+            const selectedData = heartRateByDate[selectedDate] || [];
+            const selectedValues = selectedData.map(item => item.heart_rate);
+            
+            heartRateChart.data.datasets[0].data = selectedValues;
+            heartRateChart.data.datasets[0].label = `心率 - ${selectedDate}`;
+            heartRateChart.options.plugins.title.text = `心率趋势 - ${selectedDate}（每半小时监测，共48个数据点）`;
+            heartRateChart.update();
+        });
+    }
+
+    // ============ 睡眠质量图表 ============
+    const sleepCtx = document.getElementById('sleepChart').getContext('2d');
+    const sleepChart = new Chart(sleepCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ dates_7 | tojson }},
+            datasets: [
+                {
+                    label: '睡眠时长',
+                    data: {{ sleep_data | map(attribute='sleep_hours') | list | tojson }},
+                    backgroundColor: 'rgba(111, 66, 193, 0.6)',
+                    borderColor: 'rgb(111, 66, 193)',
+                    borderWidth: 1,
+                    yAxisID: 'y'
+                },
+                {
+                    label: '睡眠评分',
+                    data: {{ sleep_data | map(attribute='sleep_score') | list | tojson }},
+                    type: 'line',
+                    borderColor: 'rgb(25, 135, 84)',
+                    backgroundColor: 'rgba(25, 135, 84, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                title: {
+                    display: true,
+                    text: '睡眠质量 - 最近7天'
+                }
+            },
+            scales: {
+                y: {
+                    type: 'linear',
+                    position: 'left',
+                    title: {
+                        display: true,
+                        text: '睡眠时长 (小时)'
+                    },
+                    min: 0,
+                    max: 12
+                },
+                y1: {
+                    type: 'linear',
+                    position: 'right',
+                    title: {
+                        display: true,
+                        text: '睡眠评分'
+                    },
+                    min: 0,
+                    max: 100,
+                    grid: {
+                        drawOnChartArea: false
+                    }
+                }
+            }
+        }
+    });
+
+    // ============ 步数统计图 ============
+    const stepsCtx = document.getElementById('stepsChart').getContext('2d');
+    const stepsChart = new Chart(stepsCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ steps_data | map(attribute='date') | list | tojson }},
+            datasets: [{
+                label: '步数',
+                data: {{ steps_data | map(attribute='steps') | list | tojson }},
+                backgroundColor: 'rgba(25, 135, 84, 0.6)',
+                borderColor: 'rgb(25, 135, 84)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                title: {
+                    display: true,
+                    text: '步数统计 - 最近7天'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: '步数'
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}编辑经期记录 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-pencil-square me-2" style="color: #FF69B4;"></i>编辑经期记录
+                        </h5>
+                        <a href="{{ url_for('menstrual_cycle.index') }}" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-arrow-left me-1"></i>返回
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('menstrual_cycle.edit', cycle_id=cycle.id) }}">
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3" style="color: #FF69B4;">
+                                <i class="bi bi-calendar-event me-2"></i>经期日期
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">开始日期 <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" name="period_start"
+                                           value="{{ cycle.period_start_date.strftime('%Y-%m-%d') }}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">结束日期 <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" name="period_end"
+                                           value="{{ cycle.period_end_date.strftime('%Y-%m-%d') }}" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3" style="color: #FF69B4;">
+                                <i class="bi bi-clock-history me-2"></i>周期信息
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">周期长度（天）</label>
+                                    <input type="number" class="form-control" name="cycle_length"
+                                           min="21" max="45" value="{{ cycle.cycle_length }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">经期长度（天） <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" name="period_length"
+                                           min="2" max="10" required value="{{ cycle.period_length }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3" style="color: #FF69B4;">
+                                <i class="bi bi-activity me-2"></i>经期特征
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">经血量</label>
+                                    <select class="form-select" name="flow_intensity">
+                                        <option value="">请选择</option>
+                                        <option value="light" {% if cycle.flow_intensity == 'light' %}selected{% endif %}>少量</option>
+                                        <option value="medium" {% if cycle.flow_intensity == 'medium' %}selected{% endif %}>中等</option>
+                                        <option value="heavy" {% if cycle.flow_intensity == 'heavy' %}selected{% endif %}>大量</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">疼痛程度</label>
+                                    <select class="form-select" name="pain_level">
+                                        <option value="none" {% if cycle.pain_level == 'none' %}selected{% endif %}>无</option>
+                                        <option value="mild" {% if cycle.pain_level == 'mild' %}selected{% endif %}>轻微</option>
+                                        <option value="moderate" {% if cycle.pain_level == 'moderate' %}selected{% endif %}>中度</option>
+                                        <option value="severe" {% if cycle.pain_level == 'severe' %}selected{% endif %}>严重</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">症状</label>
+                            <input type="text" class="form-control" name="symptoms"
+                                   value="{{ cycle.symptoms }}">
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">备注</label>
+                            <textarea class="form-control" name="notes" rows="4">{{ cycle.notes }}</textarea>
+                        </div>
+
+                        <div class="text-end">
+                            <a href="{{ url_for('menstrual_cycle.index') }}" class="btn btn-secondary me-2">
+                                取消
+                            </a>
+                            <button type="submit" class="btn" style="background-color: #FF69B4; color: white;">
+                                <i class="bi bi-check-circle me-1"></i>保存修改
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="{{ url_for('static', filename='bootstrap/js/bootstrap.bundle.js') }}"></script>
+{% endblock %}

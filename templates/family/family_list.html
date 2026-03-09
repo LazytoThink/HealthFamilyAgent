@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}我的家庭 - 家庭健康管理系统{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Flash消息 -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="bi bi-house-heart"></i> 我的家庭</h2>
+            <p class="text-muted">管理您的家庭成员，查看健康数据</p>
+        </div>
+        <div>
+            <a href="{{ url_for('family_management.create_family') }}" class="btn btn-success">
+                <i class="bi bi-plus-circle"></i> 创建家庭
+            </a>
+            <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#joinFamilyModal">
+                <i class="bi bi-box-arrow-in-right"></i> 加入家庭
+            </button>
+        </div>
+    </div>
+
+    <!-- 加入家庭模态框 -->
+    <div class="modal fade" id="joinFamilyModal" tabindex="-1" aria-labelledby="joinFamilyModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="joinFamilyModalLabel">
+                        <i class="bi bi-box-arrow-in-right"></i> 通过邀请码加入家庭
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="POST" action="{{ url_for('family_management.join_family') }}">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="family_code" class="form-label">邀请码 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="family_code" name="family_code"
+                                   placeholder="请输入家庭邀请码" required>
+                            <div class="form-text">
+                                邀请码由家庭成员分享给您，格式如：FAMILY001
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="relationship" class="form-label">您与家庭的关系</label>
+                            <select class="form-select" id="relationship" name="relationship" required>
+                                <option value="">请选择关系</option>
+                                <option value="父亲">父亲</option>
+                                <option value="母亲">母亲</option>
+                                <option value="儿子">儿子</option>
+                                <option value="女儿">女儿</option>
+                                <option value="配偶">配偶</option>
+                                <option value="兄弟">兄弟</option>
+                                <option value="姐妹">姐妹</option>
+                                <option value="祖父">祖父</option>
+                                <option value="祖母">祖母</option>
+                                <option value="其他">其他</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="role" class="form-label">角色</label>
+                            <select class="form-select" id="role" name="role">
+                                <option value="other">普通成员</option>
+                                <option value="parent">长辈</option>
+                                <option value="child">晚辈</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> 加入家庭
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 家庭列表 -->
+    <div class="row">
+        {% if families %}
+            {% for family in families %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="bi bi-house"></i> {{ family.family_name }}
+                        </h5>
+                        <p class="card-text text-muted small mb-2">
+                            邀请码: <strong>{{ family.family_code }}</strong>
+                        </p>
+                        {% if family.description %}
+                        <p class="card-text small">{{ family.description }}</p>
+                        {% endif %}
+                        <div class="mt-3">
+                            <span class="badge bg-info">
+                                <i class="bi bi-people"></i>
+                                {{ family.members|length if family.members else 0 }}/{{ family.max_members }} 成员
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white border-0">
+                        <div class="d-grid gap-2">
+                            <a href="{{ url_for('family_management.family_members', family_id=family.family_id) }}"
+                               class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-people-fill"></i> 查看成员
+                            </a>
+                            <a href="{{ url_for('family_management.family_dashboard', family_id=family.family_id) }}"
+                               class="btn btn-outline-success btn-sm">
+                                <i class="bi bi-graph-up"></i> 健康看板
+                            </a>
+                            <a href="{{ url_for('family_management.family_analysis', family_id=family.family_id) }}"
+                               class="btn btn-outline-info btn-sm">
+                                <i class="bi bi-magic"></i> 健康分析
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12">
+                <div class="card text-center p-5">
+                    <div class="card-body">
+                        <i class="bi bi-house-gear" style="font-size: 4rem; color: #6c757d;"></i>
+                        <h4 class="mt-3">还没有加入任何家庭</h4>
+                        <p class="text-muted">创建一个家庭，开始您的家庭健康管理之旅</p>
+                        <a href="{{ url_for('family_management.create_family') }}" class="btn btn-success btn-lg">
+                            <i class="bi bi-plus-circle"></i> 创建家庭
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// 页面加载完成后的处理
+document.addEventListener('DOMContentLoaded', function() {
+    // 自动隐藏flash消息（5秒后）
+    const alerts = document.querySelectorAll('.alert');
+    alerts.forEach(function(alert) {
+        setTimeout(function() {
+            if (alert) {
+                alert.classList.remove('show');
+                setTimeout(function() {
+                    alert.remove();
+                }, 150);
+            }
+        }, 5000);
+    });
+});
+</script>
+{% endblock %}

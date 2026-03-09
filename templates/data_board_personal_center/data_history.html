@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+
+{% block title %}历史数据管理 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>
+                    <i class="bi bi-clock-history"></i> 历史数据管理
+                </h2>
+                <div>
+                    <a href="{{ url_for('data_board_personal_center.data_entry') }}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle me-1"></i>新增数据
+                    </a>
+                    <button class="btn btn-outline-success" onclick="exportData()">
+                        <i class="bi bi-download me-1"></i>导出数据
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 筛选栏 -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form class="row g-3" method="GET">
+                <div class="col-md-2">
+                    <label class="form-label">数据类型</label>
+                    <select class="form-select" name="type">
+                        <option value="all" {% if data_type == 'all' %}selected{% endif %}>全部</option>
+                        <option value="blood_pressure" {% if data_type == 'blood_pressure' %}selected{% endif %}>血压</option>
+                        <option value="heart_rate" {% if data_type == 'heart_rate' %}selected{% endif %}>心率</option>
+                        <option value="sleep" {% if data_type == 'sleep' %}selected{% endif %}>睡眠</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">开始日期</label>
+                    <input type="date" class="form-control" name="start_date" value="{{ start_date }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">结束日期</label>
+                    <input type="date" class="form-control" name="end_date" value="{{ end_date }}">
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search me-1"></i>查询
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 数据表格 -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>日期</th>
+                            <th>血压</th>
+                            <th>血压状态</th>
+                            <th>心率</th>
+                            <th>心率状态</th>
+                            <th>睡眠</th>
+                            <th>步数</th>
+                            <th>数据来源</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if health_data %}
+                            {% for data in health_data %}
+                            <tr>
+                                <td>{{ data.record_date.strftime('%Y-%m-%d') }}</td>
+                                <td>
+                                    {% if data.systolic_bp and data.diastolic_bp %}
+                                        {{ data.systolic_bp }}/{{ data.diastolic_bp }} mmHg
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if data.systolic_bp and data.diastolic_bp %}
+                                        {% if data.systolic_bp < 120 and data.diastolic_bp < 80 %}
+                                            <span class="badge bg-success">正常</span>
+                                        {% elif data.systolic_bp < 140 and data.diastolic_bp < 90 %}
+                                            <span class="badge bg-warning">偏高</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">高血压</span>
+                                        {% endif %}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if data.heart_rate %}
+                                        {{ data.heart_rate }} bpm
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if data.heart_rate %}
+                                        {% if data.heart_rate >= 60 and data.heart_rate <= 100 %}
+                                            <span class="badge bg-success">正常</span>
+                                        {% elif data.heart_rate < 60 %}
+                                            <span class="badge bg-warning">偏低</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">偏高</span>
+                                        {% endif %}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if data.sleep_hours %}
+                                        {{ data.sleep_hours }} 小时
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if data.total_steps %}
+                                        {{ data.total_steps }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if data.data_source == 'manual' %}
+                                        <span class="badge bg-info">手动录入</span>
+                                    {% elif data.data_source == 'device' %}
+                                        <span class="badge bg-primary">设备同步</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">系统生成</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="editData({{ data.id }})">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="deleteData({{ data.id }})">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="9" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                    暂无数据
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 统计信息 -->
+            <div class="row mt-4">
+                <div class="col-md-3">
+                    <div class="card border-0 bg-light">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted mb-1">记录天数</h6>
+                            <h3 class="mb-0">{{ health_data|length }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 bg-light">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted mb-1">血压记录</h6>
+                            <h3 class="mb-0">{{ health_data|selectattr('blood_pressure_sys_single')|list|length }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 bg-light">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted mb-1">心率记录</h6>
+                            <h3 class="mb-0">{{ health_data|selectattr('heart_rate_single')|list|length }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 bg-light">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted mb-1">睡眠记录</h6>
+                            <h3 class="mb-0">{{ health_data|selectattr('sleep_hours')|list|length }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑数据模态框 -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">编辑健康数据</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editForm">
+                    <input type="hidden" id="editDataId">
+                    <div class="mb-3">
+                        <label class="form-label">日期</label>
+                        <input type="date" class="form-control" id="editDate" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">收缩压 (mmHg)</label>
+                        <input type="number" class="form-control" id="editSys" min="80" max="200">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">舒张压 (mmHg)</label>
+                        <input type="number" class="form-control" id="editDia" min="40" max="130">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">心率 (bpm)</label>
+                        <input type="number" class="form-control" id="editHr" min="40" max="200">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">睡眠时长（小时）</label>
+                        <input type="number" class="form-control" id="editSleep" min="0" max="24" step="0.5">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">步数</label>
+                        <input type="number" class="form-control" id="editSteps" min="0">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveEdit()">保存修改</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="{{ url_for('static', filename='bootstrap/js/bootstrap.bundle.js') }}"></script>
+
+<script>
+    const editModal = new bootstrap.Modal(document.getElementById('editModal'));
+
+    // 编辑数据
+    function editData(dataId) {
+        // 这里应该从服务器获取数据详情，简化起见，直接跳转到录入页面
+        window.location.href = '/data_board/data_entry';
+    }
+
+    // 删除数据
+    function deleteData(dataId) {
+        if (confirm('确定要删除这条数据吗？此操作不可恢复。')) {
+            fetch(`/data_board/api/data_delete/${dataId}`, {
+                method: 'DELETE'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('删除成功！');
+                    location.reload();
+                } else {
+                    alert('删除失败：' + data.message);
+                }
+            })
+            .catch(error => {
+                alert('请求失败：' + error);
+            });
+        }
+    }
+
+    // 导出数据
+    function exportData() {
+        alert('导出功能开发中...');
+        // TODO: 实现Excel导出功能
+    }
+
+    // 保存编辑
+    function saveEdit() {
+        const dataId = document.getElementById('editDataId').value;
+        const formData = {
+            type: 'single',
+            date: document.getElementById('editDate').value,
+            blood_pressure_sys: document.getElementById('editSys').value || null,
+            blood_pressure_dia: document.getElementById('editDia').value || null,
+            heart_rate: document.getElementById('editHr').value || null,
+            sleep_hours: document.getElementById('editSleep').value || null,
+            total_steps: document.getElementById('editSteps').value || null
+        };
+
+        fetch('/data_board/api/data_entry', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('保存成功！');
+                editModal.hide();
+                location.reload();
+            } else {
+                alert('保存失败：' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('请求失败：' + error);
+        });
+    }
+</script>
+{% endblock %}

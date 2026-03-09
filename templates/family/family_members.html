@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+
+{% block title %}家庭成员 - {{ family.family_name }} - 家庭健康管理系统{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- 面包屑导航 -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('family_management.family_list') }}">我的家庭</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ family.family_name }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h4 class="mb-0"><i class="bi bi-people-fill"></i> {{ family.family_name }} - 成员列表</h4>
+                            <small class="text-muted">邀请码: <strong>{{ family.family_code }}</strong></small>
+                        </div>
+                        {% if current_member.permission_level == 'full' %}
+                        <a href="{{ url_for('family_management.add_member', family_id=family.family_id) }}" 
+                           class="btn btn-primary btn-sm">
+                            <i class="bi bi-person-plus"></i> 添加成员
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Flash消息 -->
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <!-- 成员列表 -->
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>用户名</th>
+                                    <th>关系</th>
+                                    <th>性别</th>
+                                    <th>年龄</th>
+                                    <th>角色</th>
+                                    <th>权限</th>
+                                    <th>加入时间</th>
+                                    {% if current_member.permission_level == 'full' %}
+                                    <th>操作</th>
+                                    {% endif %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if members %}
+                                    {% for member in members %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ member.username }}</strong>
+                                            {% if member.role == 'admin' %}
+                                            <span class="badge bg-warning text-dark ms-1">创建者</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ member.relationship }}</td>
+                                        <td>
+                                            {% if member.gender == 'male' %}
+                                            <i class="bi bi-gender-male text-primary"></i> 男
+                                            {% elif member.gender == 'female' %}
+                                            <i class="bi bi-gender-female text-danger"></i> 女
+                                            {% else %}
+                                            <i class="bi bi-gender-ambiguous text-secondary"></i> 其他
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ member.age }}岁</td>
+                                        <td>
+                                            {% if member.role == 'admin' %}
+                                            <span class="badge bg-primary">管理员</span>
+                                            {% elif member.role == 'parent' %}
+                                            <span class="badge bg-info">家长</span>
+                                            {% elif member.role == 'child' %}
+                                            <span class="badge bg-secondary">子女</span>
+                                            {% elif member.role == 'spouse' %}
+                                            <span class="badge bg-success">配偶</span>
+                                            {% else %}
+                                            <span class="badge bg-light text-dark">其他</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if member.permission_level == 'full' %}
+                                            <span class="badge bg-success">完全访问</span>
+                                            {% elif member.permission_level == 'view_all' %}
+                                            <span class="badge bg-info">查看全部</span>
+                                            {% elif member.permission_level == 'view_own' %}
+                                            <span class="badge bg-warning text-dark">仅自己</span>
+                                            {% else %}
+                                            <span class="badge bg-secondary">无权限</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ member.joined_at.strftime('%Y-%m-%d') }}</td>
+                                        {% if current_member.permission_level == 'full' %}
+                                        <td>
+                                            {% if member.role != 'admin' %}
+                                            <a href="{{ url_for('family_management.remove_member', family_id=family.family_id, user_id=member.user_id) }}" 
+                                               class="btn btn-sm btn-outline-danger"
+                                               onclick="return confirm('确定要移除成员 {{ member.username }} 吗？')">
+                                                <i class="bi bi-person-x"></i> 移除
+                                            </a>
+                                            {% else %}
+                                            <span class="text-muted small">不可移除</span>
+                                            {% endif %}
+                                        </td>
+                                        {% endif %}
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="8" class="text-center text-muted">
+                                            暂无成员
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 家庭统计 -->
+                    <div class="row mt-4">
+                        <div class="col-md-3">
+                            <div class="card bg-primary text-white">
+                                <div class="card-body text-center">
+                                    <h3>{{ members|length if members else 0 }}</h3>
+                                    <small>家庭成员总数</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-success text-white">
+                                <div class="card-body text-center">
+                                    <h3>
+                                        {{ members|selectattr('role', 'equalto', 'parent')|list|length }}
+                                    </h3>
+                                    <small>家长数量</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-info text-white">
+                                <div class="card-body text-center">
+                                    <h3>
+                                        {{ members|selectattr('role', 'equalto', 'child')|list|length }}
+                                    </h3>
+                                    <small>子女数量</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-warning text-dark">
+                                <div class="card-body text-center">
+                                    <h3>{{ family.max_members }}</h3>
+                                    <small>最大成员数</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 快捷操作 -->
+            <div class="row mt-4">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title"><i class="bi bi-lightning-charge"></i> 快捷操作</h5>
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <a href="{{ url_for('family_management.family_dashboard', family_id=family.family_id) }}" 
+                                       class="btn btn-outline-success w-100">
+                                        <i class="bi bi-graph-up"></i> 查看健康看板
+                                    </a>
+                                </div>
+                                <div class="col-md-3">
+                                    <a href="{{ url_for('family_management.family_analysis', family_id=family.family_id) }}" 
+                                       class="btn btn-outline-info w-100">
+                                        <i class="bi bi-magic"></i> 生成健康分析
+                                    </a>
+                                </div>
+                                {% if current_member.permission_level == 'full' %}
+                                <div class="col-md-3">
+                                    <button class="btn btn-outline-warning w-100" onclick="generateMockData()">
+                                        <i class="bi bi-database"></i> 生成模拟数据
+                                    </button>
+                                </div>
+                                {% endif %}
+                                <div class="col-md-3">
+                                    <a href="{{ url_for('family_management.family_list') }}" 
+                                       class="btn btn-outline-secondary w-100">
+                                        <i class="bi bi-arrow-left"></i> 返回列表
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 模态框：生成模拟数据 -->
+<div class="modal fade" id="mockDataModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">生成模拟健康数据</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="mockDataForm">
+                    <div class="mb-3">
+                        <label for="days" class="form-label">生成天数</label>
+                        <input type="number" class="form-control" id="days" name="days" value="7" min="1" max="30">
+                        <small class="text-muted">为所有家庭成员生成最近N天的健康数据</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="confirmGenerateMockData()">
+                    <i class="bi bi-check-circle"></i> 生成
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// 页面加载完成
+document.addEventListener('DOMContentLoaded', function() {
+    // 自动隐藏flash消息
+    const alerts = document.querySelectorAll('.alert');
+    alerts.forEach(function(alert) {
+        setTimeout(function() {
+            if (alert) {
+                alert.classList.remove('show');
+                setTimeout(function() {
+                    alert.remove();
+                }, 150);
+            }
+        }, 5000);
+    });
+});
+
+// 生成模拟数据
+function generateMockData() {
+    const modal = new bootstrap.Modal(document.getElementById('mockDataModal'));
+    modal.show();
+}
+
+// 确认生成模拟数据
+function confirmGenerateMockData() {
+    const days = document.getElementById('days').value;
+    const familyId = {{ family.family_id }};
+    
+    // 这里调用API生成数据
+    // 由于这是一个简单的演示，我们使用alert
+    alert(`正在为家庭ID ${familyId} 生成最近 ${days} 天的模拟数据...\n\n注意：这个功能需要在后端实现API端点`);
+    
+    // 关闭模态框
+    const modal = bootstrap.Modal.getInstance(document.getElementById('mockDataModal'));
+    modal.hide();
+    
+    // 实际应用中，应该调用AJAX：
+    /*
+    fetch(`/family/${familyId}/api/generate-mock-data`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ days: days })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('数据生成成功！');
+            location.reload();
+        } else {
+            alert('数据生成失败：' + data.message);
+        }
+    });
+    */
+}
+</script>
+{% endblock %}

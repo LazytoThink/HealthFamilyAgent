@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}添加家族病史 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-plus-circle me-2"></i>添加家族病史
+                        </h5>
+                        <a href="{{ url_for('family_history.index') }}" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-arrow-left me-1"></i>返回
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('family_history.add') }}">
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-person-arms-up me-2"></i>患者信息
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">与您的关系 <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" name="relation"
+                                           placeholder="例如：父亲、母亲、祖父、外祖母" required>
+                                    <small class="text-muted">请填写与患者的关系，如"父亲"、"母亲"等</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-clipboard-pulse me-2"></i>疾病信息
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">疾病名称 <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" name="disease_name"
+                                           placeholder="例如：2型糖尿病、冠心病" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">疾病类型 <span class="text-danger">*</span></label>
+                                    <select class="form-select" name="disease_type" required>
+                                        <option value="">请选择疾病类型</option>
+                                        <option value="diabetes">糖尿病</option>
+                                        <option value="hypertension">高血压</option>
+                                        <option value="heart_disease">心脏病</option>
+                                        <option value="cancer">癌症</option>
+                                        <option value="stroke">中风</option>
+                                        <option value="obesity">肥胖</option>
+                                        <option value="other">其他</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-info-circle me-2"></i>疾病详情
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <label class="form-label">确诊年龄</label>
+                                    <input type="number" class="form-control" name="diagnosis_age"
+                                           min="0" max="150" placeholder="例如：55">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">严重程度</label>
+                                    <select class="form-select" name="severity">
+                                        <option value="">请选择</option>
+                                        <option value="mild">轻度</option>
+                                        <option value="moderate">中度</option>
+                                        <option value="severe">重度</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">当前状态</label>
+                                    <select class="form-select" name="current_status">
+                                        <option value="ongoing">治疗中</option>
+                                        <option value="controlled">已控制</option>
+                                        <option value="recovered">已康复</option>
+                                        <option value="deceased">已去世</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="is_genetic" id="isGenetic">
+                                <label class="form-check-label fw-bold" for="isGenetic">
+                                    是否遗传性疾病
+                                </label>
+                            </div>
+                            <small class="text-muted">如果该疾病可能遗传给下一代，请勾选此项</small>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">备注信息</label>
+                            <textarea class="form-control" name="notes" rows="4"
+                                      placeholder="可以添加其他相关信息，如治疗方法、注意事项等"></textarea>
+                        </div>
+
+                        <div class="text-end">
+                            <a href="{{ url_for('family_history.index') }}" class="btn btn-secondary me-2">
+                                取消
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle me-1"></i>保存
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="{{ url_for('static', filename='bootstrap/js/bootstrap.bundle.js') }}"></script>
+{% endblock %}

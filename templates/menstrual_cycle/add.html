@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}记录经期 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-plus-circle me-2" style="color: #FF69B4;"></i>记录经期
+                        </h5>
+                        <a href="{{ url_for('menstrual_cycle.index') }}" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-arrow-left me-1"></i>返回
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('menstrual_cycle.add') }}">
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3" style="color: #FF69B4;">
+                                <i class="bi bi-calendar-event me-2"></i>经期日期
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">开始日期 <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" name="period_start" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">结束日期 <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" name="period_end" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3" style="color: #FF69B4;">
+                                <i class="bi bi-clock-history me-2"></i>周期信息
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">周期长度（天）</label>
+                                    <input type="number" class="form-control" name="cycle_length"
+                                           min="21" max="45" placeholder="例如：28">
+                                    <small class="text-muted">从上一次经期开始到本次经期开始的天数</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">经期长度（天） <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" name="period_length"
+                                           min="2" max="10" required placeholder="例如：5">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3" style="color: #FF69B4;">
+                                <i class="bi bi-activity me-2"></i>经期特征
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">经血量</label>
+                                    <select class="form-select" name="flow_intensity">
+                                        <option value="">请选择</option>
+                                        <option value="light">少量</option>
+                                        <option value="medium">中等</option>
+                                        <option value="heavy">大量</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">疼痛程度</label>
+                                    <select class="form-select" name="pain_level">
+                                        <option value="none">无</option>
+                                        <option value="mild">轻微</option>
+                                        <option value="moderate">中度</option>
+                                        <option value="severe">严重</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">症状</label>
+                            <input type="text" class="form-control" name="symptoms"
+                                   placeholder="例如：头痛、腰痛、乳房胀痛（多个症状用逗号分隔）">
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">备注</label>
+                            <textarea class="form-control" name="notes" rows="4"
+                                      placeholder="可以添加其他相关信息，如用药、情绪变化等"></textarea>
+                        </div>
+
+                        <div class="text-end">
+                            <a href="{{ url_for('menstrual_cycle.index') }}" class="btn btn-secondary me-2">
+                                取消
+                            </a>
+                            <button type="submit" class="btn" style="background-color: #FF69B4; color: white;">
+                                <i class="bi bi-check-circle me-1"></i>保存
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="{{ url_for('static', filename='bootstrap/js/bootstrap.bundle.js') }}"></script>
+{% endblock %}

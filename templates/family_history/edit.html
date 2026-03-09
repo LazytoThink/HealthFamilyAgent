@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}编辑家族病史 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-pencil-square me-2"></i>编辑家族病史
+                        </h5>
+                        <a href="{{ url_for('family_history.index') }}" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-arrow-left me-1"></i>返回
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('family_history.edit', history_id=history.history_id) }}">
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-person-arms-up me-2"></i>患者信息
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">与您的关系 <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" name="relation"
+                                           value="{{ history.relation_to_user }}" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-clipboard-pulse me-2"></i>疾病信息
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">疾病名称 <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" name="disease_name"
+                                           value="{{ history.disease_name }}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">疾病类型 <span class="text-danger">*</span></label>
+                                    <select class="form-select" name="disease_type" required>
+                                        <option value="">请选择疾病类型</option>
+                                        <option value="diabetes" {% if history.disease_type == 'diabetes' %}selected{% endif %}>糖尿病</option>
+                                        <option value="hypertension" {% if history.disease_type == 'hypertension' %}selected{% endif %}>高血压</option>
+                                        <option value="heart_disease" {% if history.disease_type == 'heart_disease' %}selected{% endif %}>心脏病</option>
+                                        <option value="cancer" {% if history.disease_type == 'cancer' %}selected{% endif %}>癌症</option>
+                                        <option value="stroke" {% if history.disease_type == 'stroke' %}selected{% endif %}>中风</option>
+                                        <option value="obesity" {% if history.disease_type == 'obesity' %}selected{% endif %}>肥胖</option>
+                                        <option value="other" {% if history.disease_type == 'other' %}selected{% endif %}>其他</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-info-circle me-2"></i>疾病详情
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <label class="form-label">确诊年龄</label>
+                                    <input type="number" class="form-control" name="diagnosis_age"
+                                           min="0" max="150" value="{{ history.diagnosis_age }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">严重程度</label>
+                                    <select class="form-select" name="severity">
+                                        <option value="">请选择</option>
+                                        <option value="mild" {% if history.severity == 'mild' %}selected{% endif %}>轻度</option>
+                                        <option value="moderate" {% if history.severity == 'moderate' %}selected{% endif %}>中度</option>
+                                        <option value="severe" {% if history.severity == 'severe' %}selected{% endif %}>重度</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">当前状态</label>
+                                    <select class="form-select" name="current_status">
+                                        <option value="ongoing" {% if history.current_status == 'ongoing' %}selected{% endif %}>治疗中</option>
+                                        <option value="controlled" {% if history.current_status == 'controlled' %}selected{% endif %}>已控制</option>
+                                        <option value="recovered" {% if history.current_status == 'recovered' %}selected{% endif %}>已康复</option>
+                                        <option value="deceased" {% if history.current_status == 'deceased' %}selected{% endif %}>已去世</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="is_genetic" id="isGenetic"
+                                       {% if history.is_genetic %}checked{% endif %}>
+                                <label class="form-check-label fw-bold" for="isGenetic">
+                                    是否遗传性疾病
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">备注信息</label>
+                            <textarea class="form-control" name="notes" rows="4">{{ history.notes }}</textarea>
+                        </div>
+
+                        <div class="text-end">
+                            <a href="{{ url_for('family_history.index') }}" class="btn btn-secondary me-2">
+                                取消
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle me-1"></i>保存修改
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="{{ url_for('static', filename='bootstrap/js/bootstrap.bundle.js') }}"></script>
+{% endblock %}

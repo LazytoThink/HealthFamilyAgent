@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}经期追踪 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>
+                    <i class="bi bi-calendar-heart"></i> 经期追踪
+                </h2>
+                <a href="{{ url_for('menstrual_cycle.add') }}" class="btn btn-pink" style="background-color: #FF69B4; color: white;">
+                    <i class="bi bi-plus-circle me-1"></i>记录经期
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 预测信息卡片 -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card border-0 shadow-sm" style="border-left: 4px solid #FF69B4 !important;">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">预计下次经期</h6>
+                    <h4 class="mb-1">
+                        {% if predicted_next_period %}
+                            {{ predicted_next_period.strftime('%Y-%m-%d') }}
+                        {% else %}
+                            暂无数据
+                        {% endif %}
+                    </h4>
+                    <small class="text-muted">
+                        {% if cycle_days_until is not none %}
+                            {% if cycle_days_until > 0 %}
+                                还有 {{ cycle_days_until }} 天
+                            {% elif cycle_days_until == 0 %}
+                                今天
+                            {% else %}
+                                已推迟 {{ -cycle_days_until }} 天
+                            {% endif %}
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card border-0 shadow-sm" style="border-left: 4px solid #FFA500 !important;">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">预计排卵期</h6>
+                    <h4 class="mb-1">
+                        {% if ovulation_date %}
+                            {{ ovulation_date.strftime('%Y-%m-%d') }}
+                        {% else %}
+                            暂无数据
+                        {% endif %}
+                    </h4>
+                    <small class="text-muted">易受孕窗口期</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card border-0 shadow-sm" style="border-left: 4px solid #9370DB !important;">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">平均周期</h6>
+                    <h4 class="mb-1">
+                        {% if cycles %}
+                            {% set cycle_lengths = cycles|selectattr('cycle_length')|map(attribute='cycle_length')|list %}
+                            {% if cycle_lengths %}
+                                {{ (cycle_lengths|sum / cycle_lengths|length)|round(1) }} 天
+                            {% else %}
+                                暂无数据
+                            {% endif %}
+                        {% else %}
+                            暂无数据
+                        {% endif %}
+                    </h4>
+                    <small class="text-muted">基于最近12个月数据</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 经期日历 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-calendar3 me-2"></i>经期日历
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="calendar" class="calendar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 经期记录列表 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-journal-medical me-2"></i>历史记录 (共 {{ cycles|length }} 条)
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if cycles %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>开始日期</th>
+                                        <th>结束日期</th>
+                                        <th>经期长度</th>
+                                        <th>周期长度</th>
+                                        <th>经血量</th>
+                                        <th>疼痛程度</th>
+                                        <th>症状</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for cycle in cycles %}
+                                    <tr>
+                                        <td>{{ cycle.period_start_date.strftime('%Y-%m-%d') }}</td>
+                                        <td>{{ cycle.period_end_date.strftime('%Y-%m-%d') }}</td>
+                                        <td>{{ cycle.period_length }} 天</td>
+                                        <td>
+                                            {% if cycle.cycle_length %}
+                                                {{ cycle.cycle_length }} 天
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if cycle.flow_intensity == 'light' %}
+                                                <span class="badge bg-info">少量</span>
+                                            {% elif cycle.flow_intensity == 'medium' %}
+                                                <span class="badge bg-warning">中等</span>
+                                            {% elif cycle.flow_intensity == 'heavy' %}
+                                                <span class="badge bg-danger">大量</span>
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if cycle.pain_level == 'none' %}
+                                                <span class="badge bg-success">无</span>
+                                            {% elif cycle.pain_level == 'mild' %}
+                                                <span class="badge bg-info">轻微</span>
+                                            {% elif cycle.pain_level == 'moderate' %}
+                                                <span class="badge bg-warning">中度</span>
+                                            {% elif cycle.pain_level == 'severe' %}
+                                                <span class="badge bg-danger">严重</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if cycle.symptoms %}
+                                                <small>{{ cycle.symptoms[:50] }}{% if cycle.symptoms|length > 50 %}...{% endif %}</small>
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('menstrual_cycle.edit', cycle_id=cycle.id) }}"
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <button class="btn btn-sm btn-outline-danger"
+                                                    onclick="deleteCycle({{ cycle.id }})">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="bi bi-calendar-x fs-1 text-muted d-block mb-3"></i>
+                            <h5 class="text-muted">暂无经期记录</h5>
+                            <p class="text-muted">点击"记录经期"开始跟踪您的经期周期</p>
+                            <a href="{{ url_for('menstrual_cycle.add') }}" class="btn btn-pink" style="background-color: #FF69B4; color: white;">
+                                <i class="bi bi-plus-circle me-1"></i>记录经期
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="{{ url_for('static', filename='bootstrap/js/bootstrap.bundle.js') }}"></script>
+
+<script>
+function deleteCycle(cycleId) {
+    if (confirm('确定要删除这条经期记录吗？')) {
+        fetch(`/menstrual_cycle/delete/${cycleId}`, {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('删除成功！');
+                location.reload();
+            } else {
+                alert('删除失败：' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('请求失败：' + error);
+        });
+    }
+}
+</script>
+{% endblock %}

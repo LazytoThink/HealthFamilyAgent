@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+
+{% block title %}运动计划 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('health_analysis.index') }}">健康分析</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">运动计划</li>
+                </ol>
+            </h2>
+            <h2 class="mb-4">
+                <i class="fas fa-running"></i> 个性化运动计划
+            </h2>
+        </div>
+    </div>
+
+    <!-- 运动水平评估 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-clipboard-check"></i> 您的运动水平</h5>
+                </div>
+                <div class="card-body">
+                    <form id="fitness-level-form">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">选择运动水平</label>
+                                <select class="form-select" id="fitness-level">
+                                    <option value="beginner">初级（刚开始运动）</option>
+                                    <option value="intermediate">中级（有运动基础）</option>
+                                    <option value="advanced">高级（经常运动）</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">每周运动天数</label>
+                                <select class="form-select" id="days-per-week">
+                                    <option value="3">3天</option>
+                                    <option value="4">4天</option>
+                                    <option value="5" selected>5天</option>
+                                    <option value="6">6天</option>
+                                    <option value="7">7天</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">每次运动时长</label>
+                                <select class="form-select" id="duration">
+                                    <option value="30">30分钟</option>
+                                    <option value="45" selected>45分钟</option>
+                                    <option value="60">60分钟</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">偏好运动类型（可选）</label>
+                                <select class="form-select" id="exercise-type">
+                                    <option value="">无偏好</option>
+                                    <option value="cardio">有氧运动</option>
+                                    <option value="strength">力量训练</option>
+                                    <option value="flexibility">柔韧性训练</option>
+                                    <option value="mixed">混合训练</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">运动目标</label>
+                                <select class="form-select" id="exercise-goal">
+                                    <option value="general">一般健身</option>
+                                    <option value="weight-loss">减脂</option>
+                                    <option value="muscle-gain">增肌</option>
+                                    <option value="cardio-fitness">提高心肺功能</option>
+                                    <option value="flexibility">提高柔韧性</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-primary" onclick="generateExercisePlan()">
+                            <i class="fas fa-magic"></i> 生成运动计划
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 每周目标 -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h6>每周总时长</h6>
+                    <div class="display-6" id="weekly-duration">150</div>
+                    <small>分钟</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h6>有氧运动</h6>
+                    <div class="display-6" id="cardio-sessions">3</div>
+                    <small>次/周</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <h6>力量训练</h6>
+                    <div class="display-6" id="strength-sessions">2</div>
+                    <small>次/周</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h6>预计消耗</h6>
+                    <div class="display-6" id="weekly-calories">800</div>
+                    <small>千卡</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 周训练计划 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-calendar-alt"></i> 本周训练计划</h5>
+                    <div>
+                        <button class="btn btn-sm btn-outline-primary" onclick="printPlan()">
+                            <i class="fas fa-print"></i> 打印
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body" id="weekly-plan-content">
+                    <div class="text-center text-muted py-5">
+                        <i class="fas fa-dumbbell fa-3x mb-3"></i>
+                        <p>点击上方"生成运动计划"按钮，AI将为您生成个性化的运动计划</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 运动库 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-list"></i> 推荐运动项目</h5>
+                </div>
+                <div class="card-body" id="exercise-library">
+                    <div class="text-center text-muted py-5">
+                        <p>生成运动计划后，将显示推荐的运动项目</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 安全提示 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card bg-light border-warning">
+                <div class="card-header bg-warning text-white">
+                    <h5 class="mb-0"><i class="fas fa-exclamation-triangle"></i> 安全提示</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0">
+                        <li>运动前进行5-10分钟的热身运动，避免运动损伤</li>
+                        <li>运动后进行拉伸放松，帮助肌肉恢复</li>
+                        <li>循序渐进，逐步增加运动强度和时长</li>
+                        <li>如感到不适或疼痛，请立即停止运动</li>
+                        <li>慢性疾病患者请在医生指导下进行运动</li>
+                        <li>保持充足的水分补充，运动前中后都要适量饮水</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentExercisePlan = null;
+
+function generateExercisePlan() {
+    const fitnessLevel = document.getElementById('fitness-level').value;
+    const daysPerWeek = document.getElementById('days-per-week').value;
+    const duration = document.getElementById('duration').value;
+    const exerciseType = document.getElementById('exercise-type').value;
+    const goal = document.getElementById('exercise-goal').value;
+
+    const btn = document.querySelector('button[onclick="generateExercisePlan()"]');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 生成中...';
+
+    fetch('/health_analysis/api/generate_exercise_plan', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            fitness_level: fitnessLevel,
+            days_per_week: daysPerWeek,
+            duration: duration,
+            exercise_type: exerciseType,
+            goal: goal
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            currentExercisePlan = data.plan;
+            renderExercisePlan(data.plan);
+        } else {
+            alert('生成失败: ' + data.message);
+        }
+    })
+    .catch(error => {
+        alert('生成失败: ' + error);
+    })
+    .finally(() => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-magic"></i> 生成运动计划';
+    });
+}
+
+function renderExercisePlan(plan) {
+    // 更新每周目标
+    if (plan.weekly_goals) {
+        if (plan.weekly_goals.total_duration) {
+            const duration = plan.weekly_goals.total_duration.replace('分钟', '');
+            document.getElementById('weekly-duration').textContent = duration;
+        }
+        if (plan.weekly_goals.cardio_sessions) {
+            document.getElementById('cardio-sessions').textContent = plan.weekly_goals.cardio_sessions;
+        }
+        if (plan.weekly_goals.strength_sessions) {
+            document.getElementById('strength-sessions').textContent = plan.weekly_goals.strength_sessions;
+        }
+    }
+
+    // 渲染周训练计划
+    if (plan.weekly_plan) {
+        let totalCalories = 0;
+        let html = '<div class="row">';
+        plan.weekly_plan.forEach(day => {
+            html += `
+                <div class="col-md-3 col-sm-6 mb-3">
+                    <div class="card ${day.activities && day.activities.length > 0 ? 'border-primary' : 'border-secondary'}">
+                        <div class="card-header ${day.activities && day.activities.length > 0 ? 'bg-primary' : 'bg-secondary'} text-white">
+                            <h6 class="mb-0">${day.day}</h6>
+                        </div>
+                        <div class="card-body">
+                            ${day.activities && day.activities.length > 0 ? 
+                                day.activities.map(activity => `
+                                    <div class="mb-2">
+                                        <div class="d-flex justify-content-between">
+                                            <strong>${activity.activity}</strong>
+                                            <span class="badge bg-light text-dark">${activity.type}</span>
+                                        </div>
+                                        <small class="text-muted">
+                                            时长: ${activity.duration}分钟 | 
+                                            强度: ${activity.intensity} | 
+                                            ${activity.calories ? activity.calories + '千卡' : ''}
+                                        </small>
+                                        ${activity.instructions ? `<div class="mt-1"><small>${activity.instructions}</small></div>` : ''}
+                                    </div>
+                                `).join('') : 
+                                '<p class="text-muted">休息日</p>'
+                            }
+                            ${day.total_duration ? `<div class="mt-2 text-muted"><small>总时长: ${day.total_duration}分钟</small></div>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+            if (day.total_calories) {
+                totalCalories += day.total_calories;
+            }
+        });
+        html += '</div>';
+        document.getElementById('weekly-plan-content').innerHTML = html;
+        document.getElementById('weekly-calories').textContent = totalCalories;
+    }
+
+    // 渲染运动库
+    if (plan.exercise_library) {
+        let html = '<div class="row">';
+        plan.exercise_library.forEach(exercise => {
+            html += `
+                <div class="col-md-4 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6 class="card-title">${exercise.name}</h6>
+                            <span class="badge bg-primary">${exercise.type}</span>
+                            <p class="card-text mt-2">
+                                <strong>益处:</strong><br>
+                                ${exercise.benefits.join(', ')}
+                            </p>
+                            ${exercise.instructions ? `<p class="card-text"><small class="text-muted">${exercise.instructions}</small></p>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        html += '</div>';
+        document.getElementById('exercise-library').innerHTML = html;
+    }
+
+    // 显示进阶计划
+    if (plan.progression_plan) {
+        let html = '<div class="alert alert-info mt-3"><h6>进阶计划：</h6><ul>';
+        plan.progression_plan.forEach(stage => {
+            html += `<li><strong>${stage.week}:</strong> ${stage.focus} - ${stage.intensity}</li>`;
+        });
+        html += '</ul></div>';
+        document.getElementById('weekly-plan-content').innerHTML += html;
+    }
+}
+
+function printPlan() {
+    if (!currentExercisePlan) {
+        alert('请先生成运动计划');
+        return;
+    }
+    window.print();
+}
+
+// 页面加载时获取健康数据摘要
+document.addEventListener('DOMContentLoaded', function() {
+    fetchHealthSummary();
+});
+
+function fetchHealthSummary() {
+    fetch('/health_analysis/api/health_summary')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const d = data.data;
+                // 可以根据用户数据设置默认值
+                if (d.bmi && d.bmi > 28) {
+                    document.getElementById('exercise-goal').value = 'weight-loss';
+                }
+            }
+        })
+        .catch(error => {
+            console.error('获取健康数据失败:', error);
+        });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}体重趋势预测 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">
+        <i class="bi bi-graph-up"></i> 体重趋势预测
+    </h2>
+
+    <!-- 当前体重 -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h5 class="card-title">当前体重</h5>
+                    <div class="display-4 text-primary">{{ current_weight }} kg</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 基于历史数据和健康指标生成的预测，仅供参考
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 体重趋势图 -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0">体重趋势（历史+预测）</h5>
+        </div>
+        <div class="card-body">
+            <canvas id="weightChart" height="300"></canvas>
+        </div>
+    </div>
+
+    <!-- 历史数据表 -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0">历史数据（过去6个月）</h5>
+        </div>
+        <div class="card-body">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>时间</th>
+                        <th>体重 (kg)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in historical_weights %}
+                    <tr>
+                        <td>{{ item.month }}</td>
+                        <td>{{ item.weight }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 预测数据表 -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="card-title mb-0">预测数据（未来6个月）</h5>
+        </div>
+        <div class="card-body">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>时间</th>
+                        <th>预测体重 (kg)</th>
+                        <th>变化</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set prev_weight = current_weight %}
+                    {% for item in predicted_weights %}
+                    {% set change = (item.weight - prev_weight) | round(1) %}
+                    <tr>
+                        <td>{{ item.month }}</td>
+                        <td>{{ item.weight }}</td>
+                        <td class="{{ 'text-success' if change < 0 else 'text-danger' }}">
+                            {{ '+' if change > 0 else '' }}{{ change }} kg
+                        </td>
+                    </tr>
+                    {% set prev_weight = item.weight %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script>
+    const weightCtx = document.getElementById('weightChart').getContext('2d');
+
+    const historicalLabels = {{ historical_weights | map(attribute='month') | list | tojson }};
+    const historicalData = {{ historical_weights | map(attribute='weight') | list | tojson }};
+    const predictedLabels = {{ predicted_weights | map(attribute='month') | list | tojson }};
+    const predictedData = {{ predicted_weights | map(attribute='weight') | list | tojson }};
+
+    const weightChart = new Chart(weightCtx, {
+        type: 'line',
+        data: {
+            labels: [...historicalLabels, '当前', ...predictedLabels],
+            datasets: [
+                {
+                    label: '历史体重',
+                    data: [...historicalData, {{ current_weight }}, ...Array(predictedLabels.length).fill(null)],
+                    borderColor: 'rgb(54, 162, 235)',
+                    backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                    tension: 0.1,
+                    pointRadius: 5,
+                    pointBackgroundColor: 'rgb(54, 162, 235)'
+                },
+                {
+                    label: '预测体重',
+                    data: [...Array(historicalLabels.length + 1).fill(null), {{ current_weight }}, ...predictedData],
+                    borderColor: 'rgb(255, 99, 132)',
+                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                    tension: 0.1,
+                    borderDash: [5, 5],
+                    pointRadius: 5,
+                    pointBackgroundColor: 'rgb(255, 99, 132)'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'top',
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: false,
+                    title: {
+                        display: true,
+                        text: '体重 (kg)'
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

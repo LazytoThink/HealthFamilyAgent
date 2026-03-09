@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}用户档案 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">
+        <i class="bi bi-person-circle"></i> 用户档案
+    </h2>
+
+    <!-- 显示 Flash 消息 -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="card">
+        <div class="card-body">
+            <form method="POST">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">用户名</label>
+                        <input type="text" class="form-control" value="{{ user.username }}" readonly>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">邮箱</label>
+                        <input type="email" class="form-control" value="{{ user.email }}" readonly>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">性别</label>
+                        <select class="form-select" name="gender" required>
+                            <option value="male" {% if profile and profile.gender == 'male' %}selected{% endif %}>男</option>
+                            <option value="female" {% if profile and profile.gender == 'female' %}selected{% endif %}>女</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">出生日期</label>
+                        <input type="date" class="form-control" name="date_of_birth"
+                               value="{% if profile %}{{ profile.date_of_birth.strftime('%Y-%m-%d') }}{% endif %}" required>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">身高 (cm)</label>
+                        <input type="number" class="form-control" name="height"
+                               value="{% if profile %}{{ profile.height }}{% endif %}" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">体重 (kg)</label>
+                        <input type="number" class="form-control" name="weight" step="0.1"
+                               value="{% if profile %}{{ profile.weight }}{% endif %}" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">病史</label>
+                    <textarea class="form-control" name="medical_history" rows="3">{% if profile %}{{ profile.medical_history or '' }}{% endif %}</textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">过敏史</label>
+                    <textarea class="form-control" name="allergies" rows="2">{% if profile %}{{ profile.allergies or '' }}{% endif %}</textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">慢性疾病</label>
+                    <textarea class="form-control" name="chronic_conditions" rows="2" placeholder="例如：高血压、糖尿病等">{% if profile %}{{ profile.chronic_conditions or '' }}{% endif %}</textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">正在使用的药物</label>
+                    <textarea class="form-control" name="medications" rows="2" placeholder="请列出正在使用的药物">{% if profile %}{{ profile.medications or '' }}{% endif %}</textarea>
+                </div>
+
+                <hr class="my-4">
+                <h5 class="mb-3">生活习惯</h5>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">吸烟状况</label>
+                        <select class="form-select" name="smoking_status">
+                            <option value="never" {% if profile and profile.smoking_status == 'never' %}selected{% endif %}>从不吸烟</option>
+                            <option value="former" {% if profile and profile.smoking_status == 'former' %}selected{% endif %}>已戒烟</option>
+                            <option value="current" {% if profile and profile.smoking_status == 'current' %}selected{% endif %}>吸烟</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">饮酒情况</label>
+                        <select class="form-select" name="alcohol_consumption">
+                            <option value="none" {% if profile and profile.alcohol_consumption == 'none' %}selected{% endif %}>不饮酒</option>
+                            <option value="low" {% if profile and profile.alcohol_consumption == 'low' %}selected{% endif %}>少量</option>
+                            <option value="moderate" {% if profile and profile.alcohol_consumption == 'moderate' %}selected{% endif %}>适量</option>
+                            <option value="high" {% if profile and profile.alcohol_consumption == 'high' %}selected{% endif %}>大量</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">BMI</label>
+                        <input type="text" class="form-control" value="{% if profile and profile.bmi %}{{ profile.bmi }}{% else %}--{% endif %}" readonly>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">饮食偏好</label>
+                        <select class="form-select" name="dietary_preference">
+                            <option value="" {% if not profile or profile.dietary_preference == '' %}selected{% endif %}>无特殊偏好</option>
+                            <option value="vegetarian" {% if profile and profile.dietary_preference == 'vegetarian' %}selected{% endif %}>素食</option>
+                            <option value="low_carb" {% if profile and profile.dietary_preference == 'low_carb' %}selected{% endif %}>低碳水</option>
+                            <option value="low_sugar" {% if profile and profile.dietary_preference == 'low_sugar' %}selected{% endif %}>低糖</option>
+                            <option value="low_salt" {% if profile and profile.dietary_preference == 'low_salt' %}selected{% endif %}>低盐</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">运动偏好</label>
+                        <select class="form-select" name="exercise_preference">
+                            <option value="" {% if not profile or profile.exercise_preference == '' %}selected{% endif %}>无特殊偏好</option>
+                            <option value="walking" {% if profile and profile.exercise_preference == 'walking' %}selected{% endif %}>散步</option>
+                            <option value="running" {% if profile and profile.exercise_preference == 'running' %}selected{% endif %}>跑步</option>
+                            <option value="swimming" {% if profile and profile.exercise_preference == 'swimming' %}selected{% endif %}>游泳</option>
+                            <option value="cycling" {% if profile and profile.exercise_preference == 'cycling' %}selected{% endif %}>骑行</option>
+                            <option value="yoga" {% if profile and profile.exercise_preference == 'yoga' %}selected{% endif %}>瑜伽</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-save me-1"></i>保存修改
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

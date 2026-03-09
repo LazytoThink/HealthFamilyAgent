@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}添加成员 - 家庭健康管理系统{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- 面包屑导航 -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('family_management.family_list') }}">我的家庭</a></li>
+            <li class="breadcrumb-item">
+                <a href="{{ url_for('family_management.family_members', family_id=family_id) }}">家庭成员</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">添加成员</li>
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-person-plus-fill"></i> 添加家庭成员</h4>
+                </div>
+                <div class="card-body">
+                    <!-- Flash消息 -->
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <form method="POST" action="{{ url_for('family_management.add_member', family_id=family_id) }}">
+                        <div class="mb-4">
+                            <h5 class="text-primary">
+                                <i class="bi bi-person-badge"></i> 成员信息
+                            </h5>
+                            <hr>
+                            
+                            <div class="mb-3">
+                                <label for="username" class="form-label">
+                                    <strong>用户名</strong> <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control" id="username" name="username" required
+                                       placeholder="请输入要添加的用户名">
+                                <div class="form-text">
+                                    请输入现有系统中已注册用户的用户名
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h5 class="text-success">
+                                <i class="bi bi-diagram-3"></i> 家庭关系设置
+                            </h5>
+                            <hr>
+                            
+                            <div class="mb-3">
+                                <label for="relationship" class="form-label">
+                                    <strong>与家庭的关系</strong> <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control" id="relationship" name="relationship" required
+                                       placeholder="例如：父亲、母亲、儿子、女儿、配偶等">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="role" class="form-label">
+                                    <strong>家庭角色</strong>
+                                </label>
+                                <select class="form-select" id="role" name="role">
+                                    <option value="other">其他</option>
+                                    <option value="parent">家长</option>
+                                    <option value="child">子女</option>
+                                    <option value="spouse">配偶</option>
+                                    <option value="sibling">兄弟姐妹</option>
+                                </select>
+                                <div class="form-text">
+                                    角色用于权限控制和数据分类
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h5 class="text-info">
+                                <i class="bi bi-shield-lock"></i> 权限设置
+                            </h5>
+                            <hr>
+                            
+                            <div class="mb-3">
+                                <label for="permission_level" class="form-label">
+                                    <strong>数据访问权限</strong>
+                                </label>
+                                <select class="form-select" id="permission_level" name="permission_level">
+                                    <option value="view_own" selected>
+                                        仅自己（只能查看自己的健康数据）
+                                    </option>
+                                    <option value="view_all">
+                                        查看全部（可以查看所有家庭成员的健康数据）
+                                    </option>
+                                    <option value="full">
+                                        完全访问（可以查看所有数据，并管理成员）
+                                    </option>
+                                </select>
+                                <div class="form-text">
+                                    选择该成员可以查看的健康数据范围
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> 
+                            <strong>提示：</strong> 添加成员后，该成员将收到通知并加入您的家庭。
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-circle"></i> 添加成员
+                            </button>
+                            <a href="{{ url_for('family_management.family_members', family_id=family_id) }}" 
+                               class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> 返回成员列表
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 自动隐藏flash消息
+    const alerts = document.querySelectorAll('.alert');
+    alerts.forEach(function(alert) {
+        setTimeout(function() {
+            if (alert) {
+                alert.classList.remove('show');
+                setTimeout(function() {
+                    alert.remove();
+                }, 150);
+            }
+        }, 5000);
+    });
+
+    // 表单验证
+    const form = document.querySelector('form');
+    form.addEventListener('submit', function(e) {
+        const username = document.getElementById('username').value.trim();
+        const relationship = document.getElementById('relationship').value.trim();
+
+        if (!username) {
+            e.preventDefault();
+            alert('请输入用户名');
+            return;
+        }
+
+        if (!relationship) {
+            e.preventDefault();
+            alert('请输入与家庭的关系');
+            return;
+        }
+    });
+});
+</script>
+{% endblock %}

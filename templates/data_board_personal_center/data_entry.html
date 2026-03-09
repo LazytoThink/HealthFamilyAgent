@@ -1,0 +1,460 @@
+{% extends "base.html" %}
+
+{% block title %}健康数据录入 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">
+                <i class="bi bi-pencil-square"></i> 健康数据录入
+            </h2>
+        </div>
+    </div>
+
+    <!-- 功能选择卡片 -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card h-100 border-0 shadow-sm" style="cursor: pointer;" onclick="showSection('single')">
+                <div class="card-body text-center">
+                    <div class="bg-primary bg-opacity-10 p-4 rounded-circle d-inline-block mb-3">
+                        <i class="bi bi-plus-circle text-primary fs-2"></i>
+                    </div>
+                    <h5 class="card-title">单日数据录入</h5>
+                    <p class="card-text text-muted">录入今天的健康数据</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card h-100 border-0 shadow-sm" style="cursor: pointer;" onclick="showSection('batch')">
+                <div class="card-body text-center">
+                    <div class="bg-success bg-opacity-10 p-4 rounded-circle d-inline-block mb-3">
+                        <i class="bi bi-table text-success fs-2"></i>
+                    </div>
+                    <h5 class="card-title">批量数据录入</h5>
+                    <p class="card-text text-muted">一次录入多天数据</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card h-100 border-0 shadow-sm" style="cursor: pointer;" onclick="window.location.href='{{ url_for('data_board_personal_center.data_history') }}'">
+                <div class="card-body text-center">
+                    <div class="bg-info bg-opacity-10 p-4 rounded-circle d-inline-block mb-3">
+                        <i class="bi bi-clock-history text-info fs-2"></i>
+                    </div>
+                    <h5 class="card-title">历史数据管理</h5>
+                    <p class="card-text text-muted">查看和编辑历史数据</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 单日数据录入区域 -->
+    <div id="single-entry" class="row">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-calendar-day me-2"></i>单日数据录入
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form id="singleDataForm">
+                        <div class="row mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">日期</label>
+                                <input type="date" class="form-control" id="singleDate" name="date" required>
+                            </div>
+                        </div>
+
+                        <!-- 血压录入 -->
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-activity text-danger me-2"></i>血压
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <label class="form-label">收缩压 (高压)</label>
+                                    <input type="number" class="form-control" id="singleSys" name="blood_pressure_sys"
+                                           min="80" max="200" placeholder="120">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">舒张压 (低压)</label>
+                                    <input type="number" class="form-control" id="singleDia" name="blood_pressure_dia"
+                                           min="40" max="130" placeholder="80">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">测量时间</label>
+                                    <input type="time" class="form-control" id="singleBpTime" name="bp_time" value="08:00">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">状态</label>
+                                    <input type="text" class="form-control" id="singleBpStatus" readonly
+                                           placeholder="自动计算">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 心率录入 -->
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-heart-pulse text-warning me-2"></i>心率
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <label class="form-label">静息心率</label>
+                                    <input type="number" class="form-control" id="singleHeartRate" name="heart_rate"
+                                           min="40" max="200" placeholder="75">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">测量时间</label>
+                                    <input type="time" class="form-control" id="singleHrTime" name="hr_time" value="08:00">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">状态</label>
+                                    <input type="text" class="form-control" id="singleHrStatus" readonly
+                                           placeholder="自动计算">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 睡眠录入 -->
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-moon-stars text-primary me-2"></i>睡眠
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <label class="form-label">睡眠时长（小时）</label>
+                                    <input type="number" class="form-control" id="singleSleepHours" name="sleep_hours"
+                                           min="0" max="24" step="0.5" placeholder="7.5">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">入睡时间</label>
+                                    <input type="time" class="form-control" id="singleBedTime" name="bed_time" value="23:00">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">起床时间</label>
+                                    <input type="time" class="form-control" id="singleWakeTime" name="wake_time" value="07:00">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 步数录入 -->
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-person-walking text-success me-2"></i>步数
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">今日步数</label>
+                                    <input type="number" class="form-control" id="singleSteps" name="total_steps"
+                                           min="0" placeholder="8000">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">目标步数</label>
+                                    <input type="number" class="form-control" value="10000" readonly>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="text-end">
+                            <button type="button" class="btn btn-secondary me-2" onclick="resetSingleForm()">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>重置
+                            </button>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle me-1"></i>保存数据
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 批量数据录入区域 -->
+    <div id="batch-entry" class="row" style="display: none;">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-table me-2"></i>批量数据录入
+                        </h5>
+                        <div>
+                            <button type="button" class="btn btn-sm btn-outline-primary me-2" onclick="addBatchRow()">
+                                <i class="bi bi-plus-circle"></i> 添加行
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-success" onclick="saveBatchData()">
+                                <i class="bi bi-save"></i> 保存全部
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered" id="batchTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th width="15%">日期</th>
+                                    <th width="12%">收缩压</th>
+                                    <th width="12%">舒张压</th>
+                                    <th width="10%">心率</th>
+                                    <th width="10%">睡眠(小时)</th>
+                                    <th width="10%">步数</th>
+                                    <th width="15%">状态</th>
+                                    <th width="8%">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="batchTableBody">
+                                <!-- 动态生成的行 -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-3">
+                        <button type="button" class="btn btn-outline-primary" onclick="addDaysRow(7)">
+                            <i class="bi bi-calendar-week me-1"></i>添加最近7天
+                        </button>
+                        <button type="button" class="btn btn-outline-primary" onclick="addDaysRow(30)">
+                            <i class="bi bi-calendar-month me-1"></i>添加最近30天
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="{{ url_for('static', filename='bootstrap/js/bootstrap.bundle.js') }}"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+    // 设置默认日期为今天
+    document.getElementById('singleDate').valueAsDate = new Date();
+
+    // 实时计算血压状态
+    function updateBloodPressureStatus() {
+        const sys = parseInt(document.getElementById('singleSys').value);
+        const dia = parseInt(document.getElementById('singleDia').value);
+
+        if (!sys || !dia) {
+            document.getElementById('singleBpStatus').value = '';
+            return;
+        }
+
+        let status = '';
+        let color = '';
+
+        if (sys < 120 && dia < 80) {
+            status = '正常';
+            color = 'success';
+        } else if (sys < 140 && dia < 90) {
+            status = '偏高';
+            color = 'warning';
+        } else {
+            status = '高血压';
+            color = 'danger';
+        }
+
+        document.getElementById('singleBpStatus').value = status;
+        document.getElementById('singleBpStatus').className = `form-control text-${color}`;
+    }
+
+    // 实时计算心率状态
+    function updateHeartRateStatus() {
+        const hr = parseInt(document.getElementById('singleHeartRate').value);
+
+        if (!hr) {
+            document.getElementById('singleHrStatus').value = '';
+            return;
+        }
+
+        let status = '';
+        let color = '';
+
+        if (hr >= 60 && hr <= 100) {
+            status = '正常';
+            color = 'success';
+        } else if (hr < 60) {
+            status = '偏低';
+            color = 'warning';
+        } else {
+            status = '偏高';
+            color = 'danger';
+        }
+
+        document.getElementById('singleHrStatus').value = status;
+        document.getElementById('singleHrStatus').className = `form-control text-${color}`;
+    }
+
+    // 绑定事件
+    document.getElementById('singleSys').addEventListener('input', updateBloodPressureStatus);
+    document.getElementById('singleDia').addEventListener('input', updateBloodPressureStatus);
+    document.getElementById('singleHeartRate').addEventListener('input', updateHeartRateStatus);
+
+    // 单日数据表单提交
+    document.getElementById('singleDataForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const formData = {
+            type: 'single',
+            date: document.getElementById('singleDate').value,
+            blood_pressure_sys: document.getElementById('singleSys').value,
+            blood_pressure_dia: document.getElementById('singleDia').value,
+            heart_rate: document.getElementById('singleHeartRate').value,
+            sleep_hours: document.getElementById('singleSleepHours').value,
+            total_steps: document.getElementById('singleSteps').value
+        };
+
+        fetch('/data_board/api/data_entry', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('数据保存成功！');
+                resetSingleForm();
+            } else {
+                alert('保存失败：' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('请求失败：' + error);
+        });
+    });
+
+    // 重置表单
+    function resetSingleForm() {
+        document.getElementById('singleDataForm').reset();
+        document.getElementById('singleDate').valueAsDate = new Date();
+        document.getElementById('singleBpStatus').value = '';
+        document.getElementById('singleHrStatus').value = '';
+    }
+
+    // 切换显示区域
+    function showSection(section) {
+        if (section === 'single') {
+            document.getElementById('single-entry').style.display = 'block';
+            document.getElementById('batch-entry').style.display = 'none';
+        } else if (section === 'batch') {
+            document.getElementById('single-entry').style.display = 'none';
+            document.getElementById('batch-entry').style.display = 'block';
+
+            // 如果表格为空，添加最近7天
+            if (document.getElementById('batchTableBody').children.length === 0) {
+                addDaysRow(7);
+            }
+        }
+    }
+
+    // 添加批量行
+    function addBatchRow() {
+        const tbody = document.getElementById('batchTableBody');
+        const today = new Date().toISOString().split('T')[0];
+        const rowCount = tbody.children.length + 1;
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td><input type="date" class="form-control batch-date" value="${today}"></td>
+            <td><input type="number" class="form-control batch-sys" placeholder="120" min="80" max="200"></td>
+            <td><input type="number" class="form-control batch-dia" placeholder="80" min="40" max="130"></td>
+            <td><input type="number" class="form-control batch-hr" placeholder="75" min="40" max="200"></td>
+            <td><input type="number" class="form-control batch-sleep" placeholder="7.5" min="0" max="24" step="0.5"></td>
+            <td><input type="number" class="form-control batch-steps" placeholder="8000" min="0"></td>
+            <td><span class="badge bg-secondary">待保存</span></td>
+            <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeBatchRow(this)">删除</button></td>
+        `;
+
+        tbody.appendChild(row);
+    }
+
+    // 添加多天行
+    function addDaysRow(days) {
+        const tbody = document.getElementById('batchTableBody');
+        const today = new Date();
+
+        for (let i = 0; i < days; i++) {
+            const date = new Date(today);
+            date.setDate(date.getDate() - i);
+            const dateStr = date.toISOString().split('T')[0];
+
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><input type="date" class="form-control batch-date" value="${dateStr}"></td>
+                <td><input type="number" class="form-control batch-sys" placeholder="120" min="80" max="200"></td>
+                <td><input type="number" class="form-control batch-dia" placeholder="80" min="40" max="130"></td>
+                <td><input type="number" class="form-control batch-hr" placeholder="75" min="40" max="200"></td>
+                <td><input type="number" class="form-control batch-sleep" placeholder="7.5" min="0" max="24" step="0.5"></td>
+                <td><input type="number" class="form-control batch-steps" placeholder="8000" min="0"></td>
+                <td><span class="badge bg-secondary">待保存</span></td>
+                <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeBatchRow(this)">删除</button></td>
+            `;
+
+            tbody.appendChild(row);
+        }
+    }
+
+    // 删除批量行
+    function removeBatchRow(button) {
+        button.closest('tr').remove();
+    }
+
+    // 保存批量数据
+    function saveBatchData() {
+        const tbody = document.getElementById('batchTableBody');
+        const rows = tbody.querySelectorAll('tr');
+        const batchData = [];
+
+        rows.forEach((row, index) => {
+            const data = {
+                date: row.querySelector('.batch-date').value,
+                blood_pressure_sys: row.querySelector('.batch-sys').value || null,
+                blood_pressure_dia: row.querySelector('.batch-dia').value || null,
+                heart_rate: row.querySelector('.batch-hr').value || null,
+                sleep_hours: row.querySelector('.batch-sleep').value || null,
+                total_steps: row.querySelector('.batch-steps').value || null
+            };
+
+            // 只添加有数据的行
+            if (data.date && (data.blood_pressure_sys || data.heart_rate || data.sleep_hours || data.total_steps)) {
+                batchData.push(data);
+            }
+        });
+
+        if (batchData.length === 0) {
+            alert('请先填写数据！');
+            return;
+        }
+
+        fetch('/data_board/api/data_entry', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                type: 'batch',
+                data: batchData
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                // 清空表格
+                document.getElementById('batchTableBody').innerHTML = '';
+            } else {
+                alert('保存失败：' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('请求失败：' + error);
+        });
+    }
+</script>
+{% endblock %}

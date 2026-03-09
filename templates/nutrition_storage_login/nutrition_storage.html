@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}食物营养成分库 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">
+        <i class="bi bi-table"></i> 食物营养成分库
+    </h2>
+
+    <!-- 搜索框 -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-10">
+                    <input type="text" class="form-control" name="search"
+                           placeholder="搜索食物名称..." value="{{ search_query }}">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-success w-100">搜索</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 食物列表 -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>食物名称</th>
+                            <th>热量 (kcal/100g)</th>
+                            <th>蛋白质 (g)</th>
+                            <th>脂肪 (g)</th>
+                            <th>碳水化合物 (g)</th>
+                            <th>膳食纤维 (g)</th>
+                            <th>GI值</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for food in foods %}
+                        <tr>
+                            <td><strong>{{ food.food_name }}</strong></td>
+                            <td>{{ food.calories }}</td>
+                            <td>{{ food.protein }}</td>
+                            <td>{{ food.fat }}</td>
+                            <td>{{ food.carbohydrate }}</td>
+                            <td>{{ food.dietary_fiber }}</td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if food.gi_value < 55 else 'warning' if food.gi_value < 70 else 'danger' }}">
+                                    {{ food.gi_value }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                <i class="bi bi-inbox"></i> 没有找到相关食物
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 分页 -->
+            {% if pagination.total > per_page %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if pagination.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ pagination.prev_num }}{% if search_query %}&search={{ search_query }}{% endif %}">上一页</a>
+                    </li>
+                    {% endif %}
+
+                    {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if page_num %}
+                            {% if page_num == pagination.page %}
+                            <li class="page-item active">
+                                <a class="page-link" href="#">{{ page_num }}</a>
+                            </li>
+                            {% else %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_num }}{% if search_query %}&search={{ search_query }}{% endif %}">{{ page_num }}</a>
+                            </li>
+                            {% endif %}
+                        {% else %}
+                        <li class="page-item disabled"><a class="page-link" href="#">...</a></li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if pagination.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ pagination.next_num }}{% if search_query %}&search={{ search_query }}{% endif %}">下一页</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

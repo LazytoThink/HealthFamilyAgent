@@ -1,0 +1,325 @@
+{% extends "base.html" %}
+
+{% block title %}健康分析 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('health_analysis.index') }}">健康分析</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">开始分析</li>
+                </ol>
+            </nav>
+            <h2 class="mb-4">
+                <i class="fas fa-stethoscope"></i> 健康分析
+            </h2>
+        </div>
+    </div>
+
+    <!-- 用户信息卡片 -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-user"></i> 基本信息</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td><strong>年龄:</strong></td>
+                            <td>{{ profile.age if profile else '未设置' }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>性别:</strong></td>
+                            <td>{{ profile.gender if profile else '未设置' }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>身高:</strong></td>
+                            <td>{{ profile.height }} cm</td>
+                        </tr>
+                        <tr>
+                            <td><strong>体重:</strong></td>
+                            <td>{{ profile.weight }} kg</td>
+                        </tr>
+                        <tr>
+                            <td><strong>BMI:</strong></td>
+                            <td>
+                                {% if profile %}
+                                    {% set bmi = (profile.weight / (profile.height/100)**2)|round(1) %}
+                                    <span class="badge 
+                                        {% if bmi < 18.5 %}bg-info
+                                        {% elif bmi < 24 %}bg-success
+                                        {% elif bmi < 28 %}bg-warning
+                                        {% else %}bg-danger{% endif %}">
+                                        {{ bmi }}
+                                    </span>
+                                {% else %}
+                                    未设置
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-history"></i> 家族病史</h5>
+                </div>
+                <div class="card-body">
+                    <div id="family-history-list">
+                        <p class="text-muted">加载中...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 健康数据确认 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-chart-bar"></i> 健康数据确认（最近30天平均）</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row" id="health-stats">
+                        <div class="col-md-3 mb-3">
+                            <div class="text-center p-3 bg-light rounded">
+                                <h6>血压</h6>
+                                <div class="display-6" id="avg-bp">--/--</div>
+                                <span class="badge" id="bp-status">未记录</span>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="text-center p-3 bg-light rounded">
+                                <h6>血糖</h6>
+                                <div class="display-6" id="avg-bs">--</div>
+                                <span class="badge" id="bs-status">未记录</span>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="text-center p-3 bg-light rounded">
+                                <h6>心率</h6>
+                                <div class="display-6" id="avg-hr">--</div>
+                                <span class="badge" id="hr-status">未记录</span>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="text-center p-3 bg-light rounded">
+                                <h6>记录天数</h6>
+                                <div class="display-6" id="record-days">--</div>
+                                <small class="text-muted">天</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 生活习惯 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-clipboard-list"></i> 生活习惯</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <p><strong>吸烟状况:</strong> {{ profile.smoking_status if profile else '未设置' }}</p>
+                        </div>
+                        <div class="col-md-4">
+                            <p><strong>饮酒情况:</strong> {{ profile.alcohol_consumption if profile else '未设置' }}</p>
+                        </div>
+                        <div class="col-md-4">
+                            <p><strong>运动偏好:</strong> {{ profile.exercise_preference if profile else '未设置' }}</p>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>慢性疾病:</strong> {{ profile.chronic_conditions if profile else '无' }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>过敏史:</strong> {{ profile.allergies if profile else '无' }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 分析按钮 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-primary">
+                <div class="card-body text-center">
+                    <h5 class="card-title">准备好生成健康分析报告了吗？</h5>
+                    <p class="card-text">
+                        AI将基于以上数据为您生成详细的分析报告，包括健康评估、风险因素识别和个性化建议。
+                    </p>
+                    <button id="generate-btn" class="btn btn-primary btn-lg" onclick="generateAnalysis()">
+                        <i class="fas fa-magic"></i> 开始分析
+                    </button>
+                    <div id="loading" class="mt-3" style="display: none;">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">分析中...</span>
+                        </div>
+                        <p class="mt-2">AI正在分析您的健康数据，请稍候...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 页面加载完成后获取健康数据
+document.addEventListener('DOMContentLoaded', function() {
+    loadHealthSummary();
+    loadFamilyHistory();
+});
+
+function loadHealthSummary() {
+    fetch('/health_analysis/api/health_summary')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const d = data.data;
+                
+                // 更新血压
+                if (d.avg_bp_sys && d.avg_bp_dia) {
+                    document.getElementById('avg-bp').textContent = `${d.avg_bp_sys}/${d.avg_bp_dia}`;
+                    const bpStatus = document.getElementById('bp-status');
+                    bpStatus.textContent = getBPStatusText(d.bp_status);
+                    bpStatus.className = 'badge ' + getBPStatusBadgeClass(d.bp_status);
+                }
+                
+                // 更新血糖
+                if (d.avg_blood_sugar) {
+                    document.getElementById('avg-bs').textContent = d.avg_blood_sugar;
+                    const bsStatus = document.getElementById('bs-status');
+                    bsStatus.textContent = getBSStatusText(d.blood_sugar_status);
+                    bsStatus.className = 'badge ' + getBSStatusBadgeClass(d.blood_sugar_status);
+                }
+            }
+        })
+        .catch(error => {
+            console.error('获取健康数据失败:', error);
+        });
+}
+
+function loadFamilyHistory() {
+    fetch('/family_history/api/list')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success && data.histories && data.histories.length > 0) {
+                let html = '<ul class="list-group">';
+                data.histories.forEach(h => {
+                    html += `
+                        <li class="list-group-item">
+                            <strong>${h.relation_to_user}</strong>: 
+                            ${h.disease_name}
+                            ${h.disease_type ? `(${h.disease_type})` : ''}
+                            ${h.is_genetic ? '<span class="badge bg-warning ms-2">遗传性</span>' : ''}
+                        </li>
+                    `;
+                });
+                html += '</ul>';
+                document.getElementById('family-history-list').innerHTML = html;
+            } else {
+                document.getElementById('family-history-list').innerHTML = 
+                    '<p class="text-muted">暂无家族病史记录，<a href="/family_history/add" class="alert-link">点击添加</a></p>';
+            }
+        })
+        .catch(error => {
+            document.getElementById('family-history-list').innerHTML = 
+                '<p class="text-danger">加载失败</p>';
+        });
+}
+
+function generateAnalysis() {
+    const btn = document.getElementById('generate-btn');
+    const loading = document.getElementById('loading');
+    
+    btn.disabled = true;
+    loading.style.display = 'block';
+    
+    fetch('/health_analysis/api/generate_analysis', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('健康分析报告生成成功！');
+            window.location.href = '/health_analysis/report';
+        } else {
+            let errorMessage = '分析失败: ' + data.message;
+            if (data.details) {
+                errorMessage += '\n\n详细信息:\n' + data.details;
+                console.error('详细错误:', data.details);
+            }
+            alert(errorMessage);
+            btn.disabled = false;
+            loading.style.display = 'none';
+        }
+    })
+    .catch(error => {
+        let errorMessage = '分析失败: ' + error;
+        console.error('请求错误:', error);
+        alert(errorMessage);
+        btn.disabled = false;
+        loading.style.display = 'none';
+    });
+}
+
+function getBPStatusText(status) {
+    const map = {
+        'optimal': '理想',
+        'normal': '正常',
+        'elevated': '偏高',
+        'hypertension_stage1': '高血压1级',
+        'hypertension_stage2': '高血压2级',
+        'low': '偏低'
+    };
+    return map[status] || '未知';
+}
+
+function getBPStatusBadgeClass(status) {
+    const map = {
+        'optimal': 'bg-success',
+        'normal': 'bg-primary',
+        'elevated': 'bg-warning',
+        'hypertension_stage1': 'bg-danger',
+        'hypertension_stage2': 'bg-danger',
+        'low': 'bg-info'
+    };
+    return map[status] || 'bg-secondary';
+}
+
+function getBSStatusText(status) {
+    const map = {
+        'normal': '正常',
+        'impaired': '受损',
+        'diabetes': '糖尿病'
+    };
+    return map[status] || '未知';
+}
+
+function getBSStatusBadgeClass(status) {
+    const map = {
+        'normal': 'bg-success',
+        'impaired': 'bg-warning',
+        'diabetes': 'bg-danger'
+    };
+    return map[status] || 'bg-secondary';
+}
+</script>
+{% endblock %}

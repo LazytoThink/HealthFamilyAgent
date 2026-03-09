@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}健康看板 - {{ family.family_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <!-- 面包屑导航 -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('family_management.family_list') }}">我的家庭</a></li>
+            <li class="breadcrumb-item">
+                <a href="{{ url_for('family_management.family_members', family_id=family.family_id) }}">
+                    {{ family.family_name }}
+                </a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">健康看板</li>
+        </ol>
+    </nav>
+
+    <!-- 顶部标题栏 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center flex-wrap">
+                <div>
+                    <h2><i class="bi bi-graph-up"></i> {{ family.family_name }} - 健康看板</h2>
+                    <small class="text-muted">
+                        数据来源: {% if current_member.permission_level == 'full' %}所有成员{% else %}仅显示您的数据{% endif %}
+                    </small>
+                </div>
+                <div class="d-flex gap-2 mt-2 mt-md-0">
+                    <select class="form-select" id="dateRange" style="width: auto;" onchange="refreshData()">
+                        <option value="7">最近7天</option>
+                        <option value="14">最近14天</option>
+                        <option value="30">最近30天</option>
+                    </select>
+                    <button class="btn btn-success" onclick="refreshData()">
+                        <i class="bi bi-arrow-clockwise"></i> 刷新
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 关键指标卡片 -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">平均心率</h6>
+                            <h3 class="mb-0">{{ health_data.avg_heart_rate|round(1) }}</h3>
+                            <small class="text-muted">次/分钟</small>
+                        </div>
+                        <i class="bi bi-heart-pulse text-danger" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">平均步数</h6>
+                            <h3 class="mb-0">{{ health_data.avg_steps|round(0) }}</h3>
+                            <small class="text-muted">步/天</small>
+                        </div>
+                        <i class="bi bi-person-walking text-success" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">平均睡眠</h6>
+                            <h3 class="mb-0">{{ health_data.avg_sleep_hours|round(1) }}</h3>
+                            <small class="text-muted">小时/天</small>
+                        </div>
+                        <i class="bi bi-moon-stars text-primary" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">平均血压</h6>
+                            <h3 class="mb-0">{{ health_data.avg_blood_pressure_sys|round(0) }}/{{ health_data.avg_blood_pressure_dia|round(0) }}</h3>
+                            <small class="text-muted">mmHg</small>
+                        </div>
+                        <i class="bi bi-activity text-warning" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 健康趋势图表 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-graph-up"></i> 健康趋势（最近{{ days }}天）</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="healthChart" style="height: 300px;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 成员健康概况 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-people"></i> 成员健康概况</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>成员</th>
+                                    <th>关系</th>
+                                    <th>最近心率</th>
+                                    <th>最近步数</th>
+                                    <th>最近睡眠</th>
+                                    <th>健康状态</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for member in members %}
+                                <tr>
+                                    <td>{{ member.username }}</td>
+                                    <td>{{ member.relationship }}</td>
+                                    <td>{{ member.latest_heart_rate or '-' }} bpm</td>
+                                    <td>{{ member.latest_steps or '-' }} 步</td>
+                                    <td>{{ member.latest_sleep_hours or '-' }} 小时</td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if member.health_status == 'good' else 'warning' if member.health_status == 'moderate' else 'danger' }}">
+                                            {{ member.health_status_text or '-' }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const chartData = {{ chart_data|tojson }};
+const familyId = {{ family.family_id }};
+let days = {{ days }};
+
+// 初始化图表
+const ctx = document.getElementById('healthChart').getContext('2d');
+const healthChart = new Chart(ctx, {
+    type: 'line',
+    data: chartData,
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+            intersect: false,
+            mode: 'index'
+        },
+        plugins: {
+            legend: {
+                position: 'top',
+            },
+            title: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+// 刷新数据
+function refreshData() {
+    days = document.getElementById('dateRange').value;
+    fetch(`/family/${familyId}/api/health_data?days=${days}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                healthChart.data = data.chart_data;
+                healthChart.update();
+                location.reload();
+            } else {
+                alert('刷新数据失败：' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('刷新数据失败，请重试');
+        });
+}
+</script>
+{% endblock %}

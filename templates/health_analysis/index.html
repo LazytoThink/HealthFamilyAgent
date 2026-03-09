@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}健康分析 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">
+                <i class="fas fa-chart-line"></i> 健康分析与计划生成
+            </h2>
+        </div>
+    </div>
+
+    <!-- 欢迎卡片 -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card border-primary">
+                <div class="card-body">
+                    <h4 class="card-title">欢迎使用智能健康分析系统</h4>
+                    <p class="card-text">
+                        基于您的健康数据和家族病史，AI将为您生成专业的健康分析报告，
+                        并提供个性化的饮食和运动计划。
+                    </p>
+                    {% if latest_report %}
+                        <p class="card-text text-muted">
+                            <small>最新报告生成时间: {{ latest_report.generated_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                        </p>
+                        <a href="{{ url_for('health_analysis.view_report') }}" class="btn btn-primary">
+                            <i class="fas fa-file-alt"></i> 查看最新报告
+                        </a>
+                    {% else %}
+                        <p class="card-text text-muted">
+                            <small>您还没有生成过健康分析报告</small>
+                        </p>
+                        <a href="{{ url_for('health_analysis.analyze') }}" class="btn btn-primary">
+                            <i class="fas fa-magic"></i> 开始健康分析
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">功能导航</h5>
+                    <div class="list-group">
+                        <a href="{{ url_for('health_analysis.analyze') }}" class="list-group-item list-group-item-action">
+                            <i class="fas fa-stethoscope"></i> 健康分析
+                        </a>
+                        <a href="{{ url_for('health_analysis.diet_plan') }}" class="list-group-item list-group-item-action">
+                            <i class="fas fa-utensils"></i> 饮食计划
+                        </a>
+                        <a href="{{ url_for('health_analysis.exercise_plan') }}" class="list-group-item list-group-item-action">
+                            <i class="fas fa-running"></i> 运动计划
+                        </a>
+                        <a href="{{ url_for('health_analysis.view_report') }}" class="list-group-item list-group-item-action">
+                            <i class="fas fa-file-alt"></i> 分析报告
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 功能说明 -->
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-robot fa-3x text-primary"></i>
+                    </div>
+                    <h5 class="card-title">AI智能分析</h5>
+                    <p class="card-text">
+                        结合本地健康知识库和AI模型，深度分析您的健康状况，
+                        识别潜在风险因素。
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-apple-alt fa-3x text-success"></i>
+                    </div>
+                    <h5 class="card-title">个性化饮食计划</h5>
+                    <p class="card-text">
+                        根据您的身体状况和健康目标，量身定制营养均衡的饮食计划，
+                        提供详细的食谱和购物清单。
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-dumbbell fa-3x text-warning"></i>
+                    </div>
+                    <h5 class="card-title">科学运动计划</h5>
+                    <p class="card-text">
+                        基于您的运动水平和健康需求，制定循序渐进的运动计划，
+                        帮助您安全高效地达到健身目标。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 使用提示 -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="fas fa-info-circle"></i> 使用提示
+                    </h5>
+                    <ul class="mb-0">
+                        <li>请确保已完善个人资料和健康数据（血压、血糖、心率等）</li>
+                        <li>填写家族病史信息有助于更准确地评估健康风险</li>
+                        <li>AI分析结果仅供参考，如有健康问题请咨询专业医生</li>
+                        <li>建议每月进行一次健康分析，跟踪健康状况变化</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 页面加载完成后获取健康数据摘要
+document.addEventListener('DOMContentLoaded', function() {
+    fetchHealthSummary();
+});
+
+function fetchHealthSummary() {
+    fetch('/health_analysis/api/health_summary')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                console.log('健康数据:', data.data);
+                // 可以在页面上显示摘要信息
+            }
+        })
+        .catch(error => {
+            console.error('获取健康数据失败:', error);
+        });
+}
+</script>
+{% endblock %}

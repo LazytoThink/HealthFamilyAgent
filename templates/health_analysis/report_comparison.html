@@ -1,0 +1,392 @@
+{% extends "base.html" %}
+
+{% block title %}健康报告对比 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">
+                <i class="bi bi-file-earmark-diff"></i> 健康报告对比
+            </h2>
+        </div>
+    </div>
+
+    <!-- 选择报告 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">选择要对比的报告</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label class="form-label">报告1（较早）</label>
+                            <select class="form-select" id="report1" onchange="loadReport(1)">
+                                <option value="">请选择报告</option>
+                                {% for report in reports %}
+                                <option value="{{ report.id }}">
+                                    {{ report.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                    {% if report.report_id %}
+                                    (报告编号: {{ report.report_id }})
+                                    {% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">报告2（较晚）</label>
+                            <select class="form-select" id="report2" onchange="loadReport(2)">
+                                <option value="">请选择报告</option>
+                                {% for report in reports %}
+                                <option value="{{ report.id }}">
+                                    {{ report.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                    {% if report.report_id %}
+                                    (报告编号: {{ report.report_id }})
+                                    {% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button class="btn btn-primary w-100" onclick="compareReports()">
+                                <i class="bi bi-arrows-collapse"></i> 开始对比
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 对比结果 -->
+    <div id="comparisonResult" style="display: none;">
+        <!-- 进度追踪 -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-graph-up-arrow"></i> 健康指标变化趋势
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="metricsComparison">
+                            <!-- 动态填充 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 改进点分析 -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0 text-success">
+                            <i class="bi bi-check-circle"></i> 改进的方面
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <ul id="improvements" class="list-group list-group-flush">
+                            <!-- 动态填充 -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0 text-warning">
+                            <i class="bi bi-exclamation-triangle"></i> 需要关注的问题
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <ul id="concerns" class="list-group list-group-flush">
+                            <!-- 动态填充 -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 详细对比表格 -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-table"></i> 详细数据对比
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover">
+                                <thead class="table-primary">
+                                    <tr>
+                                        <th>指标</th>
+                                        <th>报告1</th>
+                                        <th>报告2</th>
+                                        <th>变化</th>
+                                        <th>趋势</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="comparisonTable">
+                                    <!-- 动态填充 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let report1Data = null;
+let report2Data = null;
+
+// 加载报告数据
+function loadReport(reportNum) {
+    const selectId = 'report' + reportNum;
+    const reportId = document.getElementById(selectId).value;
+
+    if (!reportId) {
+        if (reportNum === 1) {
+            report1Data = null;
+        } else {
+            report2Data = null;
+        }
+        return;
+    }
+
+    fetch(`/health_analysis/api/report_detail/${reportId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                if (reportNum === 1) {
+                    report1Data = data.data;
+                } else {
+                    report2Data = data.data;
+                }
+            } else {
+                alert('加载报告失败：' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('加载报告失败');
+        });
+}
+
+// 对比报告
+function compareReports() {
+    if (!report1Data || !report2Data) {
+        alert('请先选择两个报告！');
+        return;
+    }
+
+    // 显示对比结果区域
+    document.getElementById('comparisonResult').style.display = 'block';
+
+    // 解析健康状态数据
+    const health1 = report1Data.health_status || {};
+    const health2 = report2Data.health_status || {};
+
+    // 填充指标对比
+    fillMetricsComparison(health1, health2);
+
+    // 填充改进点和关注点
+    fillImprovementsAndConcerns(health1, health2);
+
+    // 填充详细对比表格
+    fillComparisonTable(health1, health2);
+}
+
+// 填充指标对比
+function fillMetricsComparison(health1, health2) {
+    const container = document.getElementById('metricsComparison');
+
+    const metrics = [
+        { name: 'BMI', key1: 'bmi', key2: 'bmi' },
+        { name: '血压收缩压', key1: 'blood_pressure_sys', key2: 'blood_pressure_sys' },
+        { name: '血压舒张压', key1: 'blood_pressure_dia', key2: 'blood_pressure_dia' },
+        { name: '血糖', key1: 'blood_sugar', key2: 'blood_sugar' },
+        { name: '心率', key1: 'heart_rate', key2: 'heart_rate' }
+    ];
+
+    let html = '<div class="row">';
+    metrics.forEach((metric, index) => {
+        const value1 = health1[metric.key1] || 0;
+        const value2 = health2[metric.key2] || 0;
+        const change = value2 - value1;
+        const changePercent = value1 > 0 ? ((change / value1) * 100).toFixed(1) : 0;
+
+        let trendClass = 'text-secondary';
+        let trendIcon = 'bi-dash';
+        if (change > 0) {
+            trendClass = 'text-danger';
+            trendIcon = 'bi-arrow-up';
+        } else if (change < 0) {
+            trendClass = 'text-success';
+            trendIcon = 'bi-arrow-down';
+        }
+
+        html += `
+            <div class="col-md-2-4 mb-3">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <h6 class="card-subtitle text-muted mb-2">${metric.name}</h6>
+                        <div class="mb-2">
+                            <small class="text-muted">报告1: </small>
+                            <span class="fw-bold">${value1}</span>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">报告2: </small>
+                            <span class="fw-bold">${value2}</span>
+                        </div>
+                        <div class="text-${trendClass}">
+                            <i class="bi ${trendIcon}"></i>
+                            ${change > 0 ? '+' : ''}${change.toFixed(1)} (${changePercent > 0 ? '+' : ''}${changePercent}%)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    html += '</div>';
+
+    container.innerHTML = html;
+}
+
+// 填充改进点和关注点
+function fillImprovementsAndConcerns(health1, health2) {
+    const improvementsList = document.getElementById('improvements');
+    const concernsList = document.getElementById('concerns');
+
+    let improvements = [];
+    let concerns = [];
+
+    // 比较各项指标
+    const comparisons = [
+        {
+            name: 'BMI',
+            value1: health1.bmi || 0,
+            value2: health2.bmi || 0,
+            goodDirection: 'down'  // 下降是好
+        },
+        {
+            name: '血压收缩压',
+            value1: health1.blood_pressure_sys || 0,
+            value2: health2.blood_pressure_sys || 0,
+            goodDirection: 'down'
+        },
+        {
+            name: '血压舒张压',
+            value1: health1.blood_pressure_dia || 0,
+            value2: health2.blood_pressure_dia || 0,
+            goodDirection: 'down'
+        },
+        {
+            name: '血糖',
+            value1: health1.blood_sugar || 0,
+            value2: health2.blood_sugar || 0,
+            goodDirection: 'down'
+        }
+    ];
+
+    comparisons.forEach(comp => {
+        const change = comp.value2 - comp.value1;
+        const changePercent = comp.value1 > 0 ? ((change / comp.value1) * 100).toFixed(1) : 0;
+
+        if (Math.abs(change) < 0.1) return;  // 变化太小忽略
+
+        const isGood = comp.goodDirection === 'down' ? change < 0 : change > 0;
+
+        if (isGood) {
+            improvements.push({
+                name: comp.name,
+                text: `${comp.name}从 ${comp.value1.toFixed(1)} 改善到 ${comp.value2.toFixed(1)}，${Math.abs(changePercent)}%`
+            });
+        } else {
+            concerns.push({
+                name: comp.name,
+                text: `${comp.name}从 ${comp.value1.toFixed(1)} 上升到 ${comp.value2.toFixed(1)}，上升了 ${Math.abs(changePercent)}%`
+            });
+        }
+    });
+
+    // 填充改进点
+    if (improvements.length > 0) {
+        improvementsList.innerHTML = improvements.map(item =>
+            `<li class="list-group-item"><i class="bi bi-check2-circle text-success me-2"></i>${item.text}</li>`
+        ).join('');
+    } else {
+        improvementsList.innerHTML = '<li class="list-group-item text-muted">暂无明显改进</li>';
+    }
+
+    // 填充关注点
+    if (concerns.length > 0) {
+        concernsList.innerHTML = concerns.map(item =>
+            `<li class="list-group-item"><i class="bi bi-exclamation-triangle text-warning me-2"></i>${item.text}</li>`
+        ).join('');
+    } else {
+        concernsList.innerHTML = '<li class="list-group-item text-muted">暂无需要特别关注的问题</li>';
+    }
+}
+
+// 填充详细对比表格
+function fillComparisonTable(health1, health2) {
+    const tableBody = document.getElementById('comparisonTable');
+
+    const metrics = [
+        { name: 'BMI', key: 'bmi', unit: '' },
+        { name: '血压收缩压', key: 'blood_pressure_sys', unit: 'mmHg' },
+        { name: '血压舒张压', key: 'blood_pressure_dia', unit: 'mmHg' },
+        { name: '血糖', key: 'blood_sugar', unit: 'mmol/L' },
+        { name: '心率', key: 'heart_rate', unit: '次/分' },
+        { name: '睡眠时长', key: 'sleep_hours', unit: '小时' },
+        { name: '步数', key: 'steps', unit: '步' }
+    ];
+
+    let html = '';
+    metrics.forEach(metric => {
+        const value1 = health1[metric.key] || '-';
+        const value2 = health2[metric.key] || '-';
+
+        let changeText = '-';
+        let trendIcon = 'bi-dash text-muted';
+
+        if (value1 !== '-' && value2 !== '-') {
+            const change = value2 - value1;
+            const changePercent = value1 > 0 ? ((change / value1) * 100).toFixed(1) : 0;
+
+            if (Math.abs(change) >= 0.1) {
+                changeText = `${change > 0 ? '+' : ''}${change.toFixed(1)} (${changePercent > 0 ? '+' : ''}${changePercent}%)`;
+
+                if (change > 0) {
+                    trendIcon = '<i class="bi bi-arrow-up text-danger"></i>';
+                } else if (change < 0) {
+                    trendIcon = '<i class="bi bi-arrow-down text-success"></i>';
+                }
+            }
+        }
+
+        html += `
+            <tr>
+                <td>${metric.name}</td>
+                <td>${value1 !== '-' ? value1.toFixed(1) + ' ' + metric.unit : '-'}</td>
+                <td>${value2 !== '-' ? value2.toFixed(1) + ' ' + metric.unit : '-'}</td>
+                <td>${changeText}</td>
+                <td>${trendIcon}</td>
+            </tr>
+        `;
+    });
+
+    tableBody.innerHTML = html;
+}
+</script>
+{% endblock %}

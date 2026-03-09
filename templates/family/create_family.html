@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}创建家庭 - 家庭健康管理系统{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="bi bi-plus-circle"></i> 创建家庭</h4>
+                </div>
+                <div class="card-body">
+                    <!-- Flash消息 -->
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label for="family_name" class="form-label">家庭名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="family_name" name="family_name"
+                                   placeholder="例如：我的幸福家庭" required>
+                            <div class="form-text">给您的家庭取一个温暖的名字</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">家庭描述</label>
+                            <textarea class="form-control" id="description" name="description"
+                                      rows="3" placeholder="简要描述您的家庭（可选）"></textarea>
+                            <div class="form-text">例如：这是一个温馨的四口之家，关注长辈的健康管理</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="max_members" class="form-label">最大成员数</label>
+                            <select class="form-select" id="max_members" name="max_members">
+                                <option value="5">5人</option>
+                                <option value="10" selected>10人</option>
+                                <option value="15">15人</option>
+                                <option value="20">20人</option>
+                            </select>
+                            <div class="form-text">根据您的家庭规模选择合适的成员数上限</div>
+                        </div>
+
+                        <div class="d-grid gap-2 mt-4">
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle"></i> 创建家庭
+                            </button>
+                            <a href="{{ url_for('family_management.family_list') }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> 返回
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 表单验证
+    const form = document.querySelector('form');
+    form.addEventListener('submit', function(e) {
+        const familyName = document.getElementById('family_name').value.trim();
+        if (!familyName) {
+            e.preventDefault();
+            alert('请输入家庭名称');
+        }
+    });
+});
+</script>
+{% endblock %}

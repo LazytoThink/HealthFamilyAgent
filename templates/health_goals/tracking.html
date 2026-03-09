@@ -1,0 +1,417 @@
+{% extends "base.html" %}
+
+{% block title %}健康目标追踪 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">
+                <i class="bi bi-bullseye"></i> 健康目标追踪
+            </h2>
+        </div>
+    </div>
+
+    <!-- 目标概览卡片 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-flag"></i> 我的目标
+                    </h5>
+                    <button class="btn btn-primary btn-sm" onclick="showCreateGoalModal()">
+                        <i class="bi bi-plus-circle"></i> 创建新目标
+                    </button>
+                </div>
+                <div class="card-body">
+                    {% if goals %}
+                    <div class="row">
+                        {% for goal in goals %}
+                        <div class="col-md-6 col-lg-4 mb-4">
+                            <div class="card h-100 border-0 shadow-sm">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h6 class="mb-0">{{ get_goal_type_name(goal.goal_type) }}</h6>
+                                    {% if goal.is_achieved %}
+                                    <span class="badge bg-success">已达成</span>
+                                    {% else %}
+                                    <span class="badge bg-primary">进行中</span>
+                                    {% endif %}
+                                </div>
+                                <div class="card-body">
+                                    <p class="text-muted mb-2">
+                                        <small>目标期限: {{ goal.start_date }} 至 {{ goal.end_date }}</small>
+                                    </p>
+
+                                    <!-- 进度条 -->
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <small>进度</small>
+                                            <small>{{ get_progress_percentage(goal) }}%</small>
+                                        </div>
+                                        <div class="progress" style="height: 20px;">
+                                            <div class="progress-bar {{ get_progress_bar_class(goal) }}"
+                                                 role="progressbar"
+                                                 style="width: {{ get_progress_percentage(goal) }}%"
+                                                 aria-valuenow="{{ get_progress_percentage(goal) }}"
+                                                 aria-valuemin="0"
+                                                 aria-valuemax="100">
+                                                {{ get_progress_percentage(goal) }}%
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 目标详情 -->
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <small class="text-muted">目标值</small>
+                                            <div class="fw-bold">{{ goal.target_value }}</div>
+                                        </div>
+                                        <div class="col-6">
+                                            <small class="text-muted">当前值</small>
+                                            <div class="fw-bold">{{ goal.current_value or '-' }}</div>
+                                        </div>
+                                    </div>
+
+                                    {% if goal.reward %}
+                                    <div class="mt-3 pt-3 border-top">
+                                        <small class="text-muted">
+                                            <i class="bi bi-gift"></i> 奖励: {{ goal.reward }}
+                                        </small>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div class="card-footer bg-white border-0">
+                                    <div class="btn-group w-100">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="updateProgress({{ goal.id }})">
+                                            <i class="bi bi-pencil"></i> 更新进度
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-success" onclick="viewGoalDetails({{ goal.id }})">
+                                            <i class="bi bi-eye"></i> 查看详情
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteGoal({{ goal.id }})">
+                                            <i class="bi bi-trash"></i> 删除
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-bullseye text-muted" style="font-size: 4rem;"></i>
+                        <p class="text-muted mt-3">还没有设置健康目标</p>
+                        <button class="btn btn-primary" onclick="showCreateGoalModal()">
+                            <i class="bi bi-plus-circle"></i> 创建第一个目标
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 进度图表 -->
+    {% if goals %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-graph-up"></i> 目标进度趋势
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="goalProgressChart" height="100"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 创建目标模态框 -->
+<div class="modal fade" id="createGoalModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">创建新目标</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="createGoalForm">
+                    <div class="mb-3">
+                        <label class="form-label">目标类型</label>
+                        <select class="form-select" id="goalType" required onchange="updateGoalFields()">
+                            <option value="">请选择</option>
+                            <option value="weight_loss">减重目标</option>
+                            <option value="weight_gain">增重目标</option>
+                            <option value="exercise">运动目标</option>
+                            <option value="sleep">睡眠目标</option>
+                            <option value="blood_pressure">血压控制</option>
+                            <option value="blood_sugar">血糖控制</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">目标值</label>
+                        <input type="number" step="0.1" class="form-control" id="targetValue" required placeholder="例如：65（kg）">
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">开始日期</label>
+                            <input type="date" class="form-control" id="startDate" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">目标完成日期</label>
+                            <input type="date" class="form-control" id="endDate" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">达成奖励</label>
+                        <input type="text" class="form-control" id="reward" placeholder="例如：买一套新运动服">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="createGoal()">创建</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 更新进度模态框 -->
+<div class="modal fade" id="updateProgressModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">更新进度</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="updateProgressForm">
+                    <input type="hidden" id="updateGoalId">
+                    <div class="mb-3">
+                        <label class="form-label">当前值</label>
+                        <input type="number" step="0.1" class="form-control" id="currentValue" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <textarea class="form-control" id="progressNotes" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="submitProgressUpdate()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+
+<script>
+// 初始化图表
+let goalProgressChart = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    initChart();
+    // 设置默认日期
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('startDate').value = today;
+    const endDate = new Date();
+    endDate.setMonth(endDate.getMonth() + 1);
+    document.getElementById('endDate').value = endDate.toISOString().split('T')[0];
+});
+
+// 初始化进度图表
+function initChart() {
+    const ctx = document.getElementById('goalProgressChart');
+    if (!ctx) return;
+
+    // 获取目标数据
+    const goalsData = {{ goals_data | tojson }};
+
+    goalProgressChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: goalsData.dates,
+            datasets: goalsData.datasets
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false
+            },
+            plugins: {
+                legend: {
+                    position: 'top'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: false
+                }
+            }
+        }
+    });
+}
+
+// 显示创建目标模态框
+function showCreateGoalModal() {
+    const modal = new bootstrap.Modal(document.getElementById('createGoalModal'));
+    modal.show();
+}
+
+// 创建目标
+function createGoal() {
+    const goalType = document.getElementById('goalType').value;
+    const targetValue = parseFloat(document.getElementById('targetValue').value);
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
+    const reward = document.getElementById('reward').value;
+
+    if (!goalType || !targetValue || !startDate || !endDate) {
+        alert('请填写所有必填项！');
+        return;
+    }
+
+    fetch('/health_goals/create', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            goal_type: goalType,
+            target_value: targetValue,
+            start_date: startDate,
+            end_date: endDate,
+            reward: reward
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('目标创建成功！');
+            location.reload();
+        } else {
+            alert('创建失败：' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('创建失败，请稍后重试！');
+    });
+}
+
+// 更新进度
+function updateProgress(goalId) {
+    document.getElementById('updateGoalId').value = goalId;
+    document.getElementById('currentValue').value = '';
+    document.getElementById('progressNotes').value = '';
+
+    const modal = new bootstrap.Modal(document.getElementById('updateProgressModal'));
+    modal.show();
+}
+
+// 提交进度更新
+function submitProgressUpdate() {
+    const goalId = document.getElementById('updateGoalId').value;
+    const currentValue = parseFloat(document.getElementById('currentValue').value);
+    const notes = document.getElementById('progressNotes').value;
+
+    if (!currentValue) {
+        alert('请输入当前值！');
+        return;
+    }
+
+    fetch('/health_goals/update_progress', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            goal_id: goalId,
+            value: currentValue,
+            notes: notes
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('进度更新成功！');
+            location.reload();
+        } else {
+            alert('更新失败：' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('更新失败，请稍后重试！');
+    });
+}
+
+// 查看目标详情
+function viewGoalDetails(goalId) {
+    // 可以创建一个详情页面或模态框
+    alert('查看目标详情功能（目标ID：' + goalId + '）');
+}
+
+// 删除目标
+function deleteGoal(goalId) {
+    if (!confirm('确定要删除这个目标吗？')) {
+        return;
+    }
+
+    fetch(`/health_goals/delete/${goalId}`, {
+        method: 'DELETE'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('目标删除成功！');
+            location.reload();
+        } else {
+            alert('删除失败：' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('删除失败，请稍后重试！');
+    });
+}
+
+// 更新目标字段提示
+function updateGoalFields() {
+    const goalType = document.getElementById('goalType').value;
+    const targetField = document.getElementById('targetValue');
+    let placeholder = '例如：65';
+
+    switch (goalType) {
+        case 'weight_loss':
+        case 'weight_gain':
+            placeholder = '例如：65（kg）';
+            break;
+        case 'exercise':
+            placeholder = '例如：10000（步）';
+            break;
+        case 'sleep':
+            placeholder = '例如：8（小时）';
+            break;
+        case 'blood_pressure':
+            placeholder = '例如：120（mmHg）';
+            break;
+        case 'blood_sugar':
+            placeholder = '例如：5.6（mmol/L）';
+            break;
+    }
+
+    targetField.placeholder = placeholder;
+}
+</script>
+{% endblock %}

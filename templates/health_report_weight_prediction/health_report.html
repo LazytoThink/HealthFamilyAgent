@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}健康分析报告 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">
+        <i class="bi bi-journal-medical"></i> 健康分析报告
+    </h2>
+
+    <!-- 总体评分 -->
+    <div class="card mb-4">
+        <div class="card-body text-center">
+            <h5 class="card-title">总体健康评分</h5>
+            <div class="display-1 text-success">{{ report_data.overall_score }}</div>
+            <p class="text-muted">满分100分</p>
+        </div>
+    </div>
+
+    <!-- 健康指标状态 -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6 class="card-subtitle mb-2 text-muted">血糖状态</h6>
+                    <h4 class="card-title text-{{ 'success' if report_data.blood_sugar_status == '良好' else 'warning' }}">
+                        {{ report_data.blood_sugar_status }}
+                    </h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6 class="card-subtitle mb-2 text-muted">血压状态</h6>
+                    <h4 class="card-title text-success">
+                        {{ report_data.blood_pressure_status }}
+                    </h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6 class="card-subtitle mb-2 text-muted">体重状态</h6>
+                    <h4 class="card-title text-{{ 'success' if report_data.weight_status == '正常' else 'warning' }}">
+                        {{ report_data.weight_status }}
+                    </h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 风险评估 -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0">风险评估</h5>
+        </div>
+        <div class="card-body">
+            <div class="alert alert-{{ 'success' if report_data.risk_level == '低风险' else 'warning' }}">
+                <strong>风险等级：</strong>{{ report_data.risk_level }}
+            </div>
+        </div>
+    </div>
+
+    <!-- 健康建议 -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="card-title mb-0">健康建议</h5>
+        </div>
+        <div class="card-body">
+            <ul class="list-group">
+                {% for recommendation in report_data.recommendations %}
+                <li class="list-group-item">
+                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                    {{ recommendation }}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

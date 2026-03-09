@@ -1,0 +1,352 @@
+{% extends "base.html" %}
+
+{% block title %}饮食计划 - Healthoney{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('health_analysis.index') }}">健康分析</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">饮食计划</li>
+                </ol>
+            </nav>
+            <h2 class="mb-4">
+                <i class="fas fa-utensils"></i> 个性化饮食计划
+            </h2>
+        </div>
+    </div>
+
+    <!-- 用户信息 -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6>您的目标热量</h6>
+                    <div class="display-4" id="target-calories">1800</div>
+                    <small class="text-muted">千卡/天</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6>营养素比例</h6>
+                    <div class="row mt-3">
+                        <div class="col-4">
+                            <div class="text-primary">
+                                <div class="display-6">50%</div>
+                                <small>碳水</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-success">
+                                <div class="display-6">20%</div>
+                                <small>蛋白质</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-warning">
+                                <div class="display-6">30%</div>
+                                <small>脂肪</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6>主要关注</h6>
+                    <div class="mt-3">
+                        <span class="badge bg-primary">控制血糖</span>
+                        <span class="badge bg-success">低盐饮食</span>
+                        <span class="badge bg-warning">控制体重</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 饮食偏好设置 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-cog"></i> 饮食偏好设置</h5>
+                </div>
+                <div class="card-body">
+                    <form id="diet-preferences-form">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">饮食类型</label>
+                                <select class="form-select" id="diet-type">
+                                    <option value="balanced">均衡饮食</option>
+                                    <option value="vegetarian">素食</option>
+                                    <option value="vegan">纯素</option>
+                                    <option value="low-carb">低碳水</option>
+                                    <option value="keto">生酮饮食</option>
+                                    <option value="mediterranean">地中海饮食</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">过敏或不耐受</label>
+                                <select class="form-select" id="allergies">
+                                    <option value="">无</option>
+                                    <option value="gluten">麸质</option>
+                                    <option value="dairy">乳制品</option>
+                                    <option value="nuts">坚果</option>
+                                    <option value="seafood">海鲜</option>
+                                    <option value="eggs">鸡蛋</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">餐次</label>
+                                <select class="form-select" id="meals-per-day">
+                                    <option value="3">3餐/天</option>
+                                    <option value="4">4餐/天</option>
+                                    <option value="5">5餐/天</option>
+                                    <option value="6">6餐/天</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">不喜欢的食物（用逗号分隔）</label>
+                                <input type="text" class="form-control" id="disliked-foods" placeholder="例如: 香菜,苦瓜">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">特殊备注</label>
+                                <input type="text" class="form-control" id="special-notes" placeholder="例如: 低盐、低糖">
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-primary" onclick="generateDietPlan()">
+                            <i class="fas fa-magic"></i> 生成饮食计划
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 生成的饮食计划 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-calendar-alt"></i> 今日饮食计划</h5>
+                    <button class="btn btn-sm btn-outline-primary" onclick="printPlan()">
+                        <i class="fas fa-print"></i> 打印
+                    </button>
+                </div>
+                <div class="card-body" id="diet-plan-content">
+                    <div class="text-center text-muted py-5">
+                        <i class="fas fa-utensils fa-3x mb-3"></i>
+                        <p>点击上方"生成饮食计划"按钮，AI将为您生成个性化的饮食计划</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 每周食谱 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-calendar-week"></i> 本周食谱参考</h5>
+                </div>
+                <div class="card-body" id="weekly-menu">
+                    <div class="text-center text-muted py-5">
+                        <p>生成饮食计划后，将显示本周的食谱参考</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 购物清单 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-shopping-cart"></i> 建议购物清单</h5>
+                </div>
+                <div class="card-body" id="shopping-list">
+                    <div class="text-center text-muted py-5">
+                        <p>生成饮食计划后，将显示建议的购物清单</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentDietPlan = null;
+
+function generateDietPlan() {
+    const preferences = {
+        diet_type: document.getElementById('diet-type').value,
+        allergies: document.getElementById('allergies').value,
+        meals_per_day: document.getElementById('meals-per-day').value,
+        disliked_foods: document.getElementById('disliked-foods').value,
+        special_notes: document.getElementById('special-notes').value
+    };
+
+    const btn = document.querySelector('button[onclick="generateDietPlan()"]');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 生成中...';
+
+    fetch('/health_analysis/api/generate_diet_plan', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ preferences: preferences })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            currentDietPlan = data.plan;
+            renderDietPlan(data.plan);
+        } else {
+            alert('生成失败: ' + data.message);
+        }
+    })
+    .catch(error => {
+        alert('生成失败: ' + error);
+    })
+    .finally(() => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-magic"></i> 生成饮食计划';
+    });
+}
+
+function renderDietPlan(plan) {
+    // 更新目标热量
+    if (plan.daily_calories) {
+        document.getElementById('target-calories').textContent = plan.daily_calories;
+    }
+
+    // 更新营养素比例
+    if (plan.nutritional_goals) {
+        // 可以更新营养素比例显示
+    }
+
+    // 渲染今日饮食计划
+    if (plan.meal_plan) {
+        let html = '<div class="row">';
+        plan.meal_plan.forEach(meal => {
+            html += `
+                <div class="col-md-6 mb-3">
+                    <div class="card border-primary">
+                        <div class="card-header bg-primary text-white">
+                            <h6 class="mb-0">${meal.meal} (${meal.time || '--:--'})</h6>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-group list-group-flush">
+                                ${meal.foods.map(food => `
+                                    <li class="list-group-item d-flex justify-content-between">
+                                        <span>${food.name}</span>
+                                        <span class="text-muted">${food.amount || '--'} (${food.calories || 0}kcal)</span>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                            <div class="mt-2 text-muted">
+                                <small>${meal.nutrition_notes || ''}</small>
+                            </div>
+                            <div class="mt-2">
+                                <strong>总计: ${meal.total_calories || 0} 千卡</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        html += '</div>';
+        document.getElementById('diet-plan-content').innerHTML = html;
+    }
+
+    // 渲染每周食谱
+    if (plan.weekly_menu) {
+        let html = '<div class="table-responsive"><table class="table table-bordered">';
+        html += '<thead><tr><th>星期</th><th>早餐</th><th>午餐</th><th>晚餐</th></tr></thead><tbody>';
+        plan.weekly_menu.forEach(day => {
+            html += `
+                <tr>
+                    <td><strong>${day.day}</strong></td>
+                    <td>${day.meals.breakfast || '--'}</td>
+                    <td>${day.meals.lunch || '--'}</td>
+                    <td>${day.meals.dinner || '--'}</td>
+                </tr>
+            `;
+        });
+        html += '</tbody></table></div>';
+        document.getElementById('weekly-menu').innerHTML = html;
+    }
+
+    // 渲染购物清单
+    if (plan.shopping_list) {
+        let html = '<div class="row">';
+        plan.shopping_list.forEach((item, index) => {
+            html += `
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <label class="form-check-label">
+                        <input type="checkbox" class="form-check-input me-2">
+                        ${item}
+                    </label>
+                </div>
+            `;
+        });
+        html += '</div>';
+        document.getElementById('shopping-list').innerHTML = html;
+    }
+
+    // 显示特殊说明
+    if (plan.special_instructions) {
+        let notesHtml = '<div class="alert alert-info mt-3"><h6>特殊说明：</h6><ul>';
+        plan.special_instructions.forEach(note => {
+            notesHtml += `<li>${note}</li>`;
+        });
+        notesHtml += '</ul></div>';
+        document.getElementById('diet-plan-content').innerHTML += notesHtml;
+    }
+}
+
+function printPlan() {
+    if (!currentDietPlan) {
+        alert('请先生成饮食计划');
+        return;
+    }
+    window.print();
+}
+
+// 页面加载时获取健康数据摘要
+document.addEventListener('DOMContentLoaded', function() {
+    fetchHealthSummary();
+});
+
+function fetchHealthSummary() {
+    fetch('/health_analysis/api/health_summary')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const d = data.data;
+                // 可以根据用户数据设置默认值
+                if (d.bmi) {
+                    let targetCalories = 1800;
+                    if (d.bmi > 28) targetCalories = 1500;
+                    else if (d.bmi < 18.5) targetCalories = 2200;
+                    document.getElementById('target-calories').textContent = targetCalories;
+                }
+            }
+        })
+        .catch(error => {
+            console.error('获取健康数据失败:', error);
+        });
+}
+</script>
+{% endblock %}
