@@ -47,7 +47,6 @@ def create_app():
     # ==================== OpenRouter API配置（用于AI健康分析） ====================
     # 这里配置你的OpenRouter API密钥，用于AI健康分析
     # OpenRouter支持多种模型：deepseek/deepseek-chat, google/gemini-2.0-flash-exp 等
-    app.config['OPENROUTER_API_KEY'] = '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'  # 请在此处填入你的OpenRouter API密钥
     
     # 使用的模型（可选，默认为 deepseek/deepseek-chat）
     # 可选模型：
